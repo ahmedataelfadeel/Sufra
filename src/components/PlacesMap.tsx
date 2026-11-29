@@ -1,45 +1,63 @@
 import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, type Region } from 'react-native-maps';
 
-import { CAMPUS, useStore } from '../data/store';
+import { useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
-import { color, font, scoreTone } from '../theme';
+import { color, font, radius, scoreTone, space } from '../theme';
 
-// Native map with score pins. A web fallback lives in PlacesMap.web.tsx.
-export function PlacesMap({ places }: { places: Restaurant[] }) {
+// With ~600 places nationwide, drawing every custom marker makes the map
+// crawl. We only draw what's inside the visible region, capped, and say so.
+const MAX_PINS = 80;
+
+export function PlacesMap({ places, center }: { places: Restaurant[]; center: { lat: number; lng: number } }) {
   const { stats } = useStore();
+  const initial: Region = { latitude: center.lat, longitude: center.lng, latitudeDelta: 0.35, longitudeDelta: 0.35 };
+  const [region, setRegion] = useState<Region>(initial);
+
+  const visible = useMemo(() => {
+    const inView = places.filter(
+      (p) => Math.abs(p.lat - region.latitude) <= region.latitudeDelta / 2 && Math.abs(p.lng - region.longitude) <= region.longitudeDelta / 2,
+    );
+    return { pins: inView.slice(0, MAX_PINS), total: inView.length };
+  }, [places, region]);
+
   return (
-    <MapView
-      style={{ flex: 1 }}
-      initialRegion={{ latitude: CAMPUS.lat + 0.012, longitude: CAMPUS.lng - 0.03, latitudeDelta: 0.16, longitudeDelta: 0.16 }}
-      showsPointsOfInterests={false}
-      showsUserLocation={false}
-    >
-      {places.map((p) => {
-        const s = stats(p.id).avg;
-        const tone = scoreTone(s);
-        return (
-          <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} onCalloutPress={() => router.push(`/restaurant/${p.id}`)} title={p.name} description={`${p.cuisine} · ${s.toFixed(1)}`}>
-            <View style={{ alignItems: 'center' }}>
-              <View
-                style={{
-                  paddingHorizontal: 7,
-                  height: 24,
-                  borderRadius: 12,
-                  backgroundColor: tone.bg === color.maroon ? color.maroon : color.card,
-                  borderWidth: 1.5,
-                  borderColor: color.maroon,
-                  justifyContent: 'center',
-                }}
-              >
-                <Text style={{ fontFamily: font.bold, fontSize: 12, color: tone.bg === color.maroon ? color.white : color.maroon }}>{s.toFixed(1)}</Text>
-              </View>
-              <View style={{ width: 2, height: 6, backgroundColor: color.maroon }} />
-            </View>
-          </Marker>
-        );
-      })}
-    </MapView>
+    <View style={{ flex: 1 }}>
+      <MapView
+        key={`${center.lat},${center.lng}`}
+        style={{ flex: 1 }}
+        initialRegion={initial}
+        onRegionChangeComplete={setRegion}
+        showsPointsOfInterests={false}
+      >
+        {visible.pins.map((p) => {
+          const st = stats(p.id);
+          const solid = st.count > 0 && scoreTone(st.avg).bg === color.maroon;
+          return (
+            <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} title={p.name} description={p.cuisine} onCalloutPress={() => router.push(`/restaurant/${p.id}`)} tracksViewChanges={false}>
+              {st.count > 0 ? (
+                <View style={{ alignItems: 'center' }}>
+                  <View style={{ paddingHorizontal: 7, height: 24, borderRadius: 12, backgroundColor: solid ? color.maroon : color.card, borderWidth: 1.5, borderColor: color.maroon, justifyContent: 'center' }}>
+                    <Text style={{ fontFamily: font.bold, fontSize: 12, color: solid ? color.white : color.maroon }}>{st.avg.toFixed(1)}</Text>
+                  </View>
+                  <View style={{ width: 2, height: 6, backgroundColor: color.maroon }} />
+                </View>
+              ) : (
+                <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color.paper, borderWidth: 3, borderColor: color.maroon }} />
+              )}
+            </Marker>
+          );
+        })}
+      </MapView>
+      {visible.total > MAX_PINS && (
+        <View style={{ position: 'absolute', top: space.md, alignSelf: 'center', backgroundColor: color.ink, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill }}>
+          <Text style={{ fontFamily: font.medium, fontSize: 12, color: color.paper }}>
+            Showing {MAX_PINS} of {visible.total} here. Zoom in for more.
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }

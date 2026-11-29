@@ -22,6 +22,20 @@ const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry
 // The demo pins "you" to the middle of campus so distances read sensibly.
 export const CAMPUS = { lat: 34.0224, lng: -118.2851 };
 
+/** Places to browse from in Explore. Sufra covers certified spots nationwide. */
+export const ANCHORS = [
+  { key: 'usc', label: 'USC', lat: CAMPUS.lat, lng: CAMPUS.lng },
+  { key: 'chi', label: 'Chicago', lat: 41.8781, lng: -87.6298 },
+  { key: 'nyc', label: 'New York', lat: 40.7128, lng: -74.006 },
+  { key: 'dfw', label: 'Dallas', lat: 32.9483, lng: -96.7299 },
+  { key: 'sf', label: 'Bay Area', lat: 37.5485, lng: -121.9886 },
+  { key: 'det', label: 'Detroit', lat: 42.4734, lng: -83.2219 },
+  { key: 'dc', label: 'DC area', lat: 38.9072, lng: -77.0369 },
+] as const;
+export type Anchor = (typeof ANCHORS)[number];
+
+export const fmtMiles = (mi: number) => (mi < 10 ? `${mi.toFixed(1)} mi` : `${Math.round(mi).toLocaleString('en-US')} mi`);
+
 export function milesFrom(a: { lat: number; lng: number }, b = CAMPUS) {
   const R = 3958.8;
   const toRad = (d: number) => (d * Math.PI) / 180;

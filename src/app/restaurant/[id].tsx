@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HalalPanel } from '../../components/Halal';
 import { Icon } from '../../components/Icon';
 import { PlateArt } from '../../components/PlateArt';
-import { Avatar, Button, Divider, Score, T, Tap, priceLabel } from '../../components/ui';
-import { milesFrom, timeAgo, useStore } from '../../data/store';
+import { Avatar, Button, Divider, Score, T, Tap, dot, priceLabel } from '../../components/ui';
+import { fmtMiles, milesFrom, timeAgo, useStore } from '../../data/store';
 import type { Rating } from '../../data/types';
 import { color, font, radius, space } from '../../theme';
 
@@ -38,7 +38,7 @@ export default function RestaurantScreen() {
 
         <View style={{ paddingHorizontal: space.lg, paddingTop: space.xl }}>
           <T v="eyebrow">
-            {place.cuisine} · {priceLabel(place.price)} · {place.neighborhood}
+            {dot(place.cuisine, priceLabel(place.price), place.neighborhood)}
           </T>
           <T v="display" style={{ marginTop: space.xs }}>
             {place.name}
@@ -46,7 +46,7 @@ export default function RestaurantScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.sm }}>
             <Icon name="pin" size={15} color={color.muted} />
             <T v="small">
-              {place.address} · {milesFrom(place).toFixed(1)} mi from campus
+              {place.address} · {fmtMiles(milesFrom(place))} from campus
             </T>
           </View>
 

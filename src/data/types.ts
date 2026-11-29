@@ -25,9 +25,11 @@ export type Restaurant = {
   id: string;
   name: string;
   cuisine: string;
+  /** Neighborhood for curated LA places, "City, ST" for imported ones. */
   neighborhood: string;
   address: string;
-  price: 1 | 2 | 3;
+  /** Unknown for certifier-imported places. */
+  price?: 1 | 2 | 3;
   lat: number;
   lng: number;
   /** Dishes people search for. Searching "birria" should find birria. */

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { milesFrom, useStore } from '../data/store';
+import { fmtMiles, milesFrom, useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
 import { color, font, space } from '../theme';
-import { Avatar, AvatarStack, Score, T, Tap, priceLabel } from './ui';
+import { Avatar, AvatarStack, Score, T, Tap, dot, priceLabel } from './ui';
 
 /**
  * A ranked row: position, name, the facts that matter, and the score on the
@@ -50,7 +50,7 @@ export function PlaceRow({
             {place.name}
           </T>
           <T v="small" numberOfLines={1} style={{ marginTop: 2 }}>
-            {subtitle ?? `${place.cuisine} · ${priceLabel(place.price)} · ${milesFrom(place).toFixed(1)} mi`}
+            {subtitle ?? dot(place.cuisine, priceLabel(place.price), place.neighborhood, `${fmtMiles(milesFrom(place))}`)}
           </T>
           {showFriends && friends.length > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>

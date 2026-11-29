@@ -9,11 +9,12 @@ import { T, Tap } from './ui';
 
 // react-native-maps has no web build. On web we draw a schematic map so the
 // screen still works in a browser preview. Phones get the real map.
-export function PlacesMap({ places }: { places: Restaurant[] }) {
+export function PlacesMap({ places, center = CAMPUS }: { places: Restaurant[]; center?: { lat: number; lng: number } }) {
   const { stats } = useStore();
   const { width } = useWindowDimensions();
   const h = 520;
-  const bounds = { minLat: 33.99, maxLat: 34.08, minLng: -118.46, maxLng: -118.22 };
+  const bounds = { minLat: center.lat - 0.12, maxLat: center.lat + 0.12, minLng: center.lng - 0.22, maxLng: center.lng + 0.22 };
+  const inView = places.filter((p) => p.lat > bounds.minLat && p.lat < bounds.maxLat && p.lng > bounds.minLng && p.lng < bounds.maxLng).slice(0, 80);
   const x = (lng: number) => ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * width;
   const y = (lat: number) => (1 - (lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * h;
 
@@ -28,19 +29,20 @@ export function PlacesMap({ places }: { places: Restaurant[] }) {
           <Path key={`b${i}`} d={`M0 ${(i * h) / 11}H${width}`} stroke="#E3DACB" strokeWidth={i % 3 === 0 ? 4 : 1.5} />
         ))}
         <Path d={`M0 ${y(34.03)} L${width} ${y(34.035)}`} stroke="#DCCFBC" strokeWidth={9} />
-        <Circle cx={x(CAMPUS.lng)} cy={y(CAMPUS.lat)} r={7} fill={color.ink} />
+        <Circle cx={x(center.lng)} cy={y(center.lat)} r={7} fill={color.ink} />
       </Svg>
-      <View style={{ position: 'absolute', left: x(CAMPUS.lng) + 10, top: y(CAMPUS.lat) - 8 }}>
-        <T v="caption" style={{ color: color.ink }}>You</T>
+      <View style={{ position: 'absolute', left: x(center.lng) + 10, top: y(center.lat) - 8 }}>
+        <T v="caption" style={{ color: color.ink }}>{center === CAMPUS ? 'You' : 'Center'}</T>
       </View>
-      {places.map((p) => {
-        const s = stats(p.id).avg;
-        const solid = scoreTone(s).bg === color.maroon;
+      {inView.map((p) => {
+        const st = stats(p.id);
+        const s = st.avg;
+        const solid = st.count > 0 && scoreTone(s).bg === color.maroon;
         return (
           <Tap key={p.id} onPress={() => router.push(`/restaurant/${p.id}`)} style={{ position: 'absolute', left: x(p.lng) - 18, top: y(p.lat) - 30 }}>
             <View style={{ alignItems: 'center' }}>
               <View style={{ paddingHorizontal: 7, height: 24, borderRadius: 12, backgroundColor: solid ? color.maroon : color.card, borderWidth: 1.5, borderColor: color.maroon, justifyContent: 'center' }}>
-                <T v="caption" style={{ fontWeight: '700', color: solid ? color.white : color.maroon }}>{s.toFixed(1)}</T>
+                <T v="caption" style={{ fontWeight: '700', color: solid ? color.white : color.maroon }}>{st.count ? s.toFixed(1) : '•'}</T>
               </View>
               <View style={{ width: 2, height: 6, backgroundColor: color.maroon }} />
             </View>

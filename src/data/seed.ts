@@ -1,5 +1,6 @@
 // Restaurants are real (see the sources on each). People, ratings and
 // reviews are DEMO CONTENT written for the MTC demo, not real reviews.
+import certifiedData from './certified.json';
 import type { Rating, Restaurant, User } from './types';
 
 export const ME = 'u_omar';
@@ -48,7 +49,7 @@ const zabihah = (id: string, slug: string) => ({ label: 'Zabihah.com listing', u
 const discoverLA = { label: 'Discover Los Angeles halal guide', url: 'https://www.discoverlosangeles.com/halal' };
 const secretLA = { label: 'Secret Los Angeles, best halal 2026', url: 'https://secretlosangeles.com/best-halal-restaurants-in-los-angeles-2026/' };
 
-export const restaurants: Restaurant[] = [
+const curated: Restaurant[] = [
   {
     id: 'r_anwars', name: "Anwar's Kitchen", cuisine: 'Mediterranean', neighborhood: 'Downtown', address: '217 E 8th St',
     price: 2, lat: 34.0410, lng: -118.2520, motif: 'grill',
@@ -137,9 +138,9 @@ export const restaurants: Restaurant[] = [
     id: 'r_zamzam', name: 'Zam Zam Foods', cuisine: 'Pakistani', neighborhood: 'Hawthorne', address: '13645 S Inglewood Ave',
     price: 2, lat: 33.9070, lng: -118.3610, motif: 'bowl',
     dishes: ['karachi biryani', 'biryani', 'goat biryani', 'chandan kabab', 'tandoori chicken'],
-    halal: { path: 'listed', verifiedAt: '2026-11', zabiha: true, slaughter: 'hand', servesAlcohol: false, servesPork: false,
-      note: 'An Islamic organization’s halal certificate is on record; the certifier isn’t named in the listing.',
-      source: zabihah('08dd4ba6-3c52-415e-848c-e8bd96b925cb', 'zam-zam-foods-hawthorne-ca') },
+    halal: { path: 'certified', certifier: 'HFSAA', verifiedAt: '2026-11', zabiha: true, slaughter: 'hand', servesAlcohol: false, servesPork: false,
+      note: 'Listed as certified in HFSAA’s Los Angeles directory. Zabiha and hand-slaughter details are from its Zabihah listing.',
+      source: { label: 'HFSAA Los Angeles directory', url: 'https://www.hfsaa.org/losangeles' } },
   },
   {
     id: 'r_alwatan', name: 'Al Watan Halal Tandoori', cuisine: 'Pakistani', neighborhood: 'Hawthorne', address: '13619 S Inglewood Ave',
@@ -164,6 +165,55 @@ export const restaurants: Restaurant[] = [
       note: 'Says it’s “100% zabiha halal.” Meat supplier: Bay Foods.',
       source: zabihah('cb3e0fbc-7767-11ef-95ae-6045bdeb9f57', 'urban-skillet-los-angeles-ca') },
   },
+];
+
+// ── Certified places across the US ─────────────────────────────────────────
+// Imported from the public directories of two US halal certifiers, HMS and
+// HFSAA (see scripts/build-certified.mjs). Only what the certifier publishes
+// is filled in; everything else stays null.
+
+const CERTIFIERS = {
+  hms: { name: 'HMS (Halal Monitoring Services)', source: { label: 'HMS certified listing', url: 'https://hmsusa.org/certified-listing' } },
+  hfsaa: { name: 'HFSAA', source: { label: 'HFSAA certified directory', url: 'https://www.hfsaa.org/chapters' } },
+} as const;
+
+type Imported = (typeof certifiedData.places)[number] & { meats: string[]; expires?: string };
+
+const curatedNames = new Set(curated.map((r) => r.name.toLowerCase()));
+
+function fromCertifier(p: Imported): Restaurant {
+  const cert = CERTIFIERS[p.c as 'hms' | 'hfsaa'];
+  const notes: string[] = [];
+  if (p.meats.length) notes.push(`Certified meats: ${p.meats.join(', ')}.`);
+  if (p.expires) notes.push(`Certificate valid through ${new Date(p.expires + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}.`);
+  if (p.c === 'hfsaa') notes.push('Map pin is approximate (ZIP code).');
+  return {
+    id: p.id,
+    name: p.name,
+    cuisine: p.cuisine,
+    neighborhood: p.city,
+    address: p.address,
+    lat: p.lat,
+    lng: p.lng,
+    motif: p.motif as Restaurant['motif'],
+    dishes: [...new Set([p.cuisine.toLowerCase(), ...p.tags])],
+    halal: {
+      path: 'certified',
+      certifier: cert.name,
+      verifiedAt: certifiedData.checked,
+      zabiha: null,
+      slaughter: null,
+      servesAlcohol: null,
+      servesPork: null,
+      note: notes.join(' ') || undefined,
+      source: cert.source,
+    },
+  };
+}
+
+export const restaurants: Restaurant[] = [
+  ...curated,
+  ...(certifiedData.places as Imported[]).filter((p) => !curatedNames.has(p.name.toLowerCase())).map(fromCertifier),
 ];
 
 const H = 60 * 60 * 1000;

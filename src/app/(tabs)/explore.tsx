@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../../components/Icon';
 import { PlaceRow } from '../../components/PlaceRow';
 import { PlacesMap } from '../../components/PlacesMap';
-import { Chip, Divider, T, Tap, priceLabel } from '../../components/ui';
-import { matchedDish, matchesFilters, matchesQuery, milesFrom, useStore } from '../../data/store';
+import { Chip, Divider, T, Tap, dot, priceLabel } from '../../components/ui';
+import { ANCHORS, type Anchor, fmtMiles, matchedDish, matchesFilters, matchesQuery, milesFrom, useStore } from '../../data/store';
 import type { HalalFilter } from '../../data/types';
 import { color, font, radius, space } from '../../theme';
 
@@ -23,13 +23,18 @@ const SUGGESTIONS = ['birria', 'biryani', 'shawarma', 'dumplings', 'burger', 'ko
 
 type Sort = 'top' | 'near';
 
+const PAGE = 40;
+
 export default function Explore() {
   const insets = useSafeAreaInsets();
   const { restaurants, stats } = useStore();
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Set<HalalFilter>>(new Set());
   const [view, setView] = useState<'list' | 'map'>('list');
-  const [sort, setSort] = useState<Sort>('top');
+  const [sort, setSort] = useState<Sort>('near');
+  const [anchor, setAnchor] = useState<Anchor>(ANCHORS[0]);
+  const [certifiedOnly, setCertifiedOnly] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
 
   const toggle = (f: (typeof FILTERS)[number]) =>
     setFilters((prev) => {
@@ -42,10 +47,18 @@ export default function Explore() {
       return next;
     });
 
+  // Distance is from the chosen anchor. Top rated still breaks ties by distance
+  // so places nobody has rated yet don't all pile up in random order.
   const results = useMemo(() => {
-    const list = restaurants.filter((r) => matchesQuery(r, q) && matchesFilters(r, filters));
-    return list.sort((a, b) => (sort === 'top' ? stats(b.id).avg - stats(a.id).avg : milesFrom(a) - milesFrom(b)));
-  }, [restaurants, q, filters, sort, stats]);
+    const dist = new Map(restaurants.map((r) => [r.id, milesFrom(r, anchor)]));
+    const list = restaurants.filter((r) => matchesQuery(r, q) && matchesFilters(r, filters) && (!certifiedOnly || r.halal.path === 'certified'));
+    return list
+      .map((r) => ({ r, d: dist.get(r.id)!, s: stats(r.id).avg }))
+      .sort((a, b) => (sort === 'top' ? b.s - a.s || a.d - b.d : a.d - b.d))
+      .map((x) => ({ ...x.r, _miles: x.d }));
+  }, [restaurants, q, filters, sort, stats, anchor, certifiedOnly]);
+  const shown = results.slice(0, limit);
+  useEffect(() => setLimit(PAGE), [q, filters, sort, certifiedOnly]);
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.md }}>
@@ -94,14 +107,29 @@ export default function Explore() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 34, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, alignItems: 'center' }}>
+        <Chip label="Certified" active={certifiedOnly} onPress={() => setCertifiedOnly((v) => !v)} />
         {FILTERS.map((f) => (
           <Chip key={f.key} label={f.label} active={filters.has(f.key)} onPress={() => toggle(f)} />
         ))}
       </ScrollView>
 
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.lg, alignItems: 'center' }}>
+        <T v="eyebrow">Near</T>
+        {ANCHORS.map((a) => {
+          const on = a.key === anchor.key;
+          return (
+            <Tap key={a.key} haptic onPress={() => { setAnchor(a); setLimit(PAGE); }}>
+              <T v="small" style={{ color: on ? color.maroon : color.inkSoft, fontFamily: on ? font.semibold : font.medium, textDecorationLine: on ? 'underline' : 'none' }}>
+                {a.label}
+              </T>
+            </Tap>
+          );
+        })}
+      </ScrollView>
+
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line }}>
         <T v="small" style={{ flex: 1 }}>
-          <T v="smallStrong">{results.length}</T> {results.length === 1 ? 'place' : 'places'}
+          <T v="smallStrong">{results.length.toLocaleString('en-US')}</T> {results.length === 1 ? 'place' : 'places'}
           {view === 'list' && (
             <>
               {' · '}
@@ -124,11 +152,15 @@ export default function Explore() {
       </View>
 
       {view === 'map' ? (
-        <PlacesMap places={results} />
+        <PlacesMap places={results} center={anchor} />
       ) : (
         <FlatList
-          data={results}
+          data={shown}
           keyExtractor={(r) => r.id}
+          onEndReached={() => limit < results.length && setLimit((l) => l + PAGE)}
+          onEndReachedThreshold={0.6}
+          initialNumToRender={12}
+          windowSize={7}
           keyboardShouldPersistTaps="handled"
           ItemSeparatorComponent={() => <Divider inset={space.lg + 22 + space.md} />}
           renderItem={({ item, index }) => {
@@ -137,7 +169,7 @@ export default function Explore() {
               <PlaceRow
                 place={item}
                 rank={index + 1}
-                subtitle={`${dish ? `${dish[0].toUpperCase()}${dish.slice(1)} · ` : ''}${item.cuisine} · ${priceLabel(item.price)} · ${milesFrom(item).toFixed(1)} mi`}
+                subtitle={dot(dish && `${dish[0].toUpperCase()}${dish.slice(1)}`, item.cuisine, priceLabel(item.price), item.neighborhood, fmtMiles(item._miles))}
               />
             );
           }}
@@ -148,6 +180,17 @@ export default function Explore() {
                 No verified spots match. Try fewer filters, or tell us a place we should check.
               </T>
             </View>
+          }
+          ListFooterComponent={
+            results.length > shown.length ? (
+              <T v="caption" style={{ textAlign: 'center', padding: space.lg }}>
+                Showing {shown.length} of {results.length}. Keep scrolling for more.
+              </T>
+            ) : results.length > 0 ? (
+              <T v="caption" style={{ textAlign: 'center', padding: space.lg }}>
+                {results.length} certified and listed places. Certified listings come from HMS and HFSAA.
+              </T>
+            ) : undefined
           }
           contentContainerStyle={{ paddingBottom: space.xxxl }}
         />

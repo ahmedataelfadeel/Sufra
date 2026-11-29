@@ -226,7 +226,10 @@ export function Button({
   );
 }
 
-export const priceLabel = (p: 1 | 2 | 3) => '$'.repeat(p);
+export const priceLabel = (p?: 1 | 2 | 3) => (p ? '$'.repeat(p) : '');
+
+/** Join non-empty parts with a middle dot. */
+export const dot = (...parts: (string | false | undefined | null)[]) => parts.filter(Boolean).join(' · ');
 
 const styles = StyleSheet.create({
   chip: {
