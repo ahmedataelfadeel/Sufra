@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#7C2D1E",
+        "backgroundColor": "#7A2E1D",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "package": "org.mtcusc.sufra",
@@ -43,7 +43,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#7C2D1E"
+      "backgroundColor": "#7A2E1D"
     },
     "experiments": {
       "typedRoutes": false
