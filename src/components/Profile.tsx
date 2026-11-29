@@ -8,6 +8,7 @@ import { color, font, radius, space } from '../theme';
 import { FeedCard } from './FeedCard';
 import { Icon } from './Icon';
 import { PlaceRow } from './PlaceRow';
+import { RecapBanner } from './RecapBanner';
 import { Avatar, Button, Divider, T, Tap } from './ui';
 
 export function Profile({ userId, back }: { userId: string; back?: boolean }) {
@@ -75,6 +76,8 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
             Eats the most <T v="smallStrong">{topCuisine}</T>
           </T>
         ) : null}
+
+        {isMe && <RecapBanner style={{ marginTop: space.lg }} />}
 
         {!isMe && (
           <Button

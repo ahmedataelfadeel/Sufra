@@ -16,7 +16,7 @@ type State = {
   wantToTry: Record<string, string[]>;
 };
 
-const KEY = 'sufra:v2';
+const KEY = 'sufra:v3';
 const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry };
 
 // The demo pins "you" to the middle of campus so distances read sensibly.

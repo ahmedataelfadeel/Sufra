@@ -1,13 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { useRef, useState, type ReactNode } from 'react';
-import Animated, { Keyframe, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Platform, Pressable, Text as RNText, StyleSheet, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { color, font, radius, scoreTone, space } from '../theme';
 import type { User } from '../data/types';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-import { CSS_EASE_OUT, EASE_OUT, duration, PRESS_SCALE } from '../motion';
+import { CSS_EASE_OUT, duration, PRESS_SCALE } from '../motion';
 
 // ── Type ───────────────────────────────────────────────────────────────────
 
@@ -273,15 +273,20 @@ export function Reveal({ trigger, children, fromScale = 0.92, fade = true, ms = 
   const first = useRef(trigger);
   const dirty = useRef(false);
   if (first.current !== trigger) dirty.current = true;
-  const changed = dirty.current;
-  const entering = changed
-    ? new Keyframe({
-        0: { opacity: fade ? 0 : 1, transform: [{ scale: reduced ? 1 : fromScale }] },
-        100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT },
-      }).duration(ms)
+  // A CSS animation that plays when the keyed view remounts. Layout animations are avoided
+  // because on web they take the element out of flow while running.
+  const anim = dirty.current
+    ? ({
+        animationName: {
+          from: { opacity: fade ? 0 : 1, transform: [{ scale: reduced ? 1 : fromScale }] },
+          to: { opacity: 1, transform: [{ scale: 1 }] },
+        },
+        animationDuration: ms,
+        animationTimingFunction: CSS_EASE_OUT,
+      } as const)
     : undefined;
   return (
-    <Animated.View key={String(trigger)} entering={entering}>
+    <Animated.View key={String(trigger)} style={anim}>
       {children}
     </Animated.View>
   );

@@ -4,6 +4,8 @@ import { FlatList, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FeedCard } from '../../components/FeedCard';
+import { RecapBanner } from '../../components/RecapBanner';
+import { recapSeason } from '../../data/recap';
 import { PlateArt } from '../../components/PlateArt';
 import { AvatarStack, Divider, Score, Segmented, T, Tap } from '../../components/ui';
 import { useStore } from '../../data/store';
@@ -53,6 +55,8 @@ export default function Feed() {
               <T style={{ fontFamily: font.displayBold, fontSize: 32, letterSpacing: -0.8, color: color.maroon }}>Sufra</T>
               <T style={{ fontSize: 18, color: color.ochre }}>سفرة</T>
             </View>
+
+            {recapSeason() && <RecapBanner style={{ marginHorizontal: space.lg, marginTop: space.lg }} />}
 
             {scope === 'friends' && buzzing.length > 0 && (
               <View style={{ marginTop: space.lg }}>
