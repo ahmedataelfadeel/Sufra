@@ -8,6 +8,10 @@ Built by Muslim Tech Collaborative @ USC for the MTC build round (Demo Day: Dec 
 |---|---|---|---|
 | ![](docs/screens/feed.png) | ![](docs/screens/explore.png) | ![](docs/screens/restaurant.png) | ![](docs/screens/rate.png) |
 
+## Web app
+
+A Next.js + Tailwind web version lives in [`web/`](web/README.md). It shares the data in `src/data` and the design system in `DESIGN.md`.
+
 ## What's in it
 
 - **Friends feed**: who rated what, their notes and dish, halal tags, likes, comments, "want to try" bookmarks. Plus a strip of places several friends hit this week. Toggle to **Everyone** for the community feed.

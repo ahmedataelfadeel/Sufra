@@ -1,10 +1,8 @@
 // Monthly recap: a look back at one person's month on Sufra, told as a few story cards.
 // Everything here is derived from ratings already in the store. Nothing is invented.
 
-import { useMemo } from 'react';
-
 import type { Rating, Restaurant, User } from './types';
-import { CAMPUS, milesFrom, useStore } from './store';
+import { CAMPUS, milesFrom } from './queries';
 
 export type Recap = {
   /** "2026-11" */
@@ -134,15 +132,3 @@ export function buildRecap(opts: {
     certifiedShare: places.filter((p) => p.halal.path === 'certified').length / places.length,
   };
 }
-
-/** The signed-in person's latest recap, or undefined if the month is too thin. */
-export function useMyRecap(): Recap | undefined {
-  const { ratings, me, restaurant, user, isFriend, users } = useStore();
-  return useMemo(() => {
-    const mine = ratings.filter((r) => r.userId === me.id);
-    const month = recapMonth(mine);
-    if (!month) return undefined;
-    return buildRecap({ meId: me.id, month, ratings, restaurant, user, friendIds: users.filter((u) => isFriend(u.id)).map((u) => u.id) });
-  }, [ratings, me.id, restaurant, user, isFriend, users]);
-}
-

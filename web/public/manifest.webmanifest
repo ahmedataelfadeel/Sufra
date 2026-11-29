@@ -1,0 +1,10 @@
+{
+  "name": "Sufra",
+  "short_name": "Sufra",
+  "description": "Rank the halal spots you love and see where your friends eat.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F1",
+  "theme_color": "#7C2D1E",
+  "icons": [{ "src": "/icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any maskable" }]
+}

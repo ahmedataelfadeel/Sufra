@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useMyRecap } from '../data/recap';
+import { useMyRecap } from '../data/useRecap';
 import { color, radius, space } from '../theme';
 import { Icon } from './Icon';
 import { T, Tap } from './ui';

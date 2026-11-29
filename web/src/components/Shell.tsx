@@ -1,0 +1,100 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
+
+import { Icon, type IconName } from './Icon';
+import { Rail } from './Rail';
+import { cx, href } from './ui';
+
+const nav: { path: string; label: string; icon: IconName }[] = [
+  { path: '/', label: 'Feed', icon: 'feed' },
+  { path: '/explore/', label: 'Explore', icon: 'search' },
+  { path: '/lists/', label: 'Lists', icon: 'lists' },
+  { path: '/me/', label: 'You', icon: 'person' },
+];
+
+/** Screens that take the whole column and hide the bottom bar. */
+const immersive = ['/recap/', '/rate/', '/restaurant/', '/post/'];
+
+/**
+ * Three layouts from one tree (DESIGN.md section 6): phone (bottom bar), laptop (sidebar +
+ * 640 column) and desktop (adds the right rail).
+ */
+export function Shell({ children }: { children: ReactNode }) {
+  const path = usePathname() || '/';
+  const norm = path.endsWith('/') ? path : `${path}/`;
+  const isOn = (p: string) => (p === '/' ? norm === '/' : norm.startsWith(p));
+  const full = immersive.some((p) => norm.startsWith(p));
+
+  return (
+    <div className="min-h-dvh lg:flex lg:justify-center">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-4 py-6 lg:flex">
+        <Link href="/" className="flex items-baseline gap-2 px-3">
+          <span className="font-display text-display font-bold tracking-[-0.8px] text-maroon">Sufra</span>
+          <span className="text-heading text-ochre" lang="ar">
+            سفرة
+          </span>
+        </Link>
+        <nav className="mt-8 flex flex-col gap-1" aria-label="Main">
+          {nav.map((n) => {
+            const on = isOn(n.path);
+            return (
+              <Link
+                key={n.path}
+                href={n.path}
+                aria-current={on ? 'page' : undefined}
+                className={cx(
+                  'press flex h-12 items-center gap-3 rounded-full px-3 text-body',
+                  on ? 'bg-maroon-tint font-semibold text-maroon' : 'font-medium text-ink-soft hover:bg-sunken hover:text-ink',
+                )}
+              >
+                <Icon name={n.icon} size={24} strokeWidth={on ? 2 : 1.75} />
+                {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <Link href={href.rate()} className="press mt-6 flex h-12 items-center justify-center gap-2 rounded-md bg-maroon text-body font-semibold text-white hover:bg-maroon-deep">
+          <Icon name="plus" size={20} strokeWidth={2.2} />
+          Rate a place
+        </Link>
+        <p className="mt-auto px-3 text-caption text-muted">Restaurants are real. People and reviews are demo content.</p>
+      </aside>
+
+      <main className={cx('mx-auto min-h-dvh w-full max-w-[560px] lg:mx-0 lg:w-[640px] lg:max-w-none lg:border-r lg:border-line', !full && 'pb-24 lg:pb-12')}>{children}</main>
+
+      <aside className="sticky top-0 hidden h-dvh w-80 shrink-0 overflow-y-auto px-6 py-8 xl:block">
+        <Rail />
+      </aside>
+
+      {!full && (
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-[1100] border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-[560px] items-start">
+            {nav.slice(0, 2).map((n) => (
+              <TabLink key={n.path} {...n} on={isOn(n.path)} />
+            ))}
+            <div className="flex flex-1 justify-center pt-2">
+              <Link href={href.rate()} aria-label="Rate a place" className="press flex h-10 w-12 items-center justify-center rounded-md bg-maroon text-white">
+                <Icon name="plus" size={22} strokeWidth={2.2} />
+              </Link>
+            </div>
+            {nav.slice(2).map((n) => (
+              <TabLink key={n.path} {...n} on={isOn(n.path)} />
+            ))}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+function TabLink({ path, label, icon, on }: { path: string; label: string; icon: IconName; on: boolean }) {
+  return (
+    <Link href={path} aria-current={on ? 'page' : undefined} className={cx('flex min-h-14 flex-1 flex-col items-center pt-3 pb-2', on ? 'text-maroon' : 'text-muted')}>
+      <Icon name={icon} size={24} strokeWidth={on ? 2 : 1.75} />
+      <span className="mt-1 text-caption font-medium">{label}</span>
+    </Link>
+  );
+}

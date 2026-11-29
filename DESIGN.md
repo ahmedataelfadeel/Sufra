@@ -111,9 +111,22 @@ Rules:
 
 ## 6. Layout
 
-- Phone-first. Content is a single column 20px from each edge.
-- On wide screens (web at 1024px and up) the app sits in a centred 440px column on the paper
-  background, so the 1440px view is the phone layout, not a stretched one.
+Sufra is one codebase for the phone app and the web app. The web app has three layouts.
+
+| Width | Layout |
+|---|---|
+| under 1024 | **Phone.** One column, bottom tab bar with the Rate button in the middle. On tablets the column is capped at 560 and centred. |
+| 1024 to 1279 | **Laptop.** A 240 sidebar on the left (wordmark, Feed / Explore / Lists / You, a full-width Rate button) and a 640 content column. No bottom bar. |
+| 1280 and up | **Desktop.** The laptop layout plus a 320 right rail: your monthly recap, friends this week, your want-to-try list. |
+
+Rules:
+- The content column never stretches. Text lines stay under about 70 characters.
+- The sidebar and rail stay put while the column scrolls, and both are separated by 1px `line`
+  borders, not shadows.
+- Sidebar items are 48 tall rows: 24 icon, 16 label, maroon when current, with a `maroonTint`
+  pill behind the current item. Hover (web only) darkens the label to `ink`.
+- The rail repeats nothing that's already in the column on the same screen.
+- Phone content is 20px from each edge; the laptop column uses 24.
 - Lists: rank number, name, one line of facts, friends who've been, score on the right.
   Hairline dividers inset to the text.
 
