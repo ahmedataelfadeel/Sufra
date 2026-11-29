@@ -23,7 +23,7 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { restaurant, me } = useStore();
+  const { restaurant, me, addOrder } = useStore();
   const place = restaurant(id);
   const menu = useMemo(() => (place ? demoMenu(place) : []), [place]);
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -205,7 +205,10 @@ export default function OrderScreen() {
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: bottomPad, backgroundColor: color.paper, borderTopWidth: 1, borderTopColor: color.line }}>
           <Tap
             haptic
-            onPress={() => setStep(step === 'menu' ? 'checkout' : 'sent')}
+            onPress={() => {
+              if (step === 'checkout') addOrder({ restaurantId: place.id, total: t.total, createdAt: new Date().toISOString() });
+              setStep(step === 'menu' ? 'checkout' : 'sent');
+            }}
             accessibilityLabel={step === 'menu' ? `View cart, ${count} items` : 'Place order'}
             style={{ height: 48, borderRadius: radius.md, backgroundColor: color.maroon, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.lg }}
           >

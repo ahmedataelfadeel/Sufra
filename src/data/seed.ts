@@ -272,6 +272,9 @@ export const ratings: Rating[] = raw.map(([userId, restaurantId, score, when, re
   score,
   review,
   dish,
+  // Demo content: visit counts, and "went with" a friend who also rated the place.
+  visits: 1 + ((i * 5 + 2) % 4),
+  withIds: i % 2 === 0 ? raw.filter(([u, r]) => r === restaurantId && u !== userId).slice(0, 1).map(([u]) => u) : [],
   createdAt: ago(when),
   likes: users.filter((_, j) => (i * 7 + j * 3) % 5 === 0 && users[j].id !== userId).map((u) => u.id),
   comments:

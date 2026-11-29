@@ -8,8 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Icon } from '../components/Icon';
-import { PlateArt } from '../components/PlateArt';
-import { Avatar, Score, T, Tap } from '../components/ui';
+import { Avatar, Photo, Score, T, Tap } from '../components/ui';
 import type { Recap } from '../data/recap';
 import { useMyRecap } from '../data/useRecap';
 import { fmtMiles, useStore } from '../data/store';
@@ -19,14 +18,16 @@ import { color, font, radius, space } from '../theme';
 
 const CARD_MS = 6000;
 
-/** Each card's ground, its text colour and a softer second text colour (all 4.5:1 or better). */
+const money = (n: number, cents = false) => '$' + (cents ? n.toFixed(2) : Math.round(n).toLocaleString('en-US'));
+
+// One accent: the opening card is rust; the rest are white, light grey or near-black.
 const GROUNDS = {
-  maroon: { bg: color.maroon, fg: color.paper, soft: color.maroonTint },
+  maroon: { bg: color.maroon, fg: color.white, soft: 'rgba(255,255,255,0.8)' },
   paper: { bg: color.paper, fg: color.ink, soft: color.inkSoft },
-  ochre: { bg: color.ochreTint, fg: color.ink, soft: color.ochreDeep },
-  olive: { bg: color.olive, fg: color.paper, soft: color.oliveTint },
-  blush: { bg: color.maroonTint, fg: color.ink, soft: color.maroonDeep },
-  ink: { bg: color.ink, fg: color.paper, soft: color.lineStrong },
+  ochre: { bg: color.sunken, fg: color.ink, soft: color.inkSoft },
+  olive: { bg: color.ink, fg: color.white, soft: 'rgba(255,255,255,0.75)' },
+  blush: { bg: color.sunken, fg: color.ink, soft: color.inkSoft },
+  ink: { bg: color.ink, fg: color.white, soft: color.lineStrong },
 } as const;
 type Ground = (typeof GROUNDS)[keyof typeof GROUNDS];
 
@@ -228,7 +229,7 @@ function makeCards(r: Recap): Card[] {
                 <T v="bodyStrong" numberOfLines={1} style={{ width: 140, color: g.fg }}>
                   {c.name}
                 </T>
-                <View style={{ flex: 1, height: 12, borderRadius: 6, backgroundColor: 'rgba(251,247,241,0.2)' }}>
+                <View style={{ flex: 1, height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.2)' }}>
                   <View style={{ width: `${(c.count / maxC) * 100}%`, height: 12, borderRadius: 6, backgroundColor: g.fg }} />
                 </View>
                 <T v="smallStrong" style={{ width: 16, textAlign: 'right', color: g.fg }}>
@@ -242,6 +243,29 @@ function makeCards(r: Recap): Card[] {
           <Line g={g} top={space.xl}>
             Most of your month tasted like {r.cuisines[0].name}.
           </Line>
+        </Follow>
+      </View>
+    ),
+  });
+
+  // Money spent on food.
+  cards.push({
+    ground: GROUNDS.paper,
+    body: (g, rd) => (
+      <View>
+        <T v="title" style={{ color: g.soft }}>Spent on food</T>
+        <Big g={g}>{money(r.spend.total)}</Big>
+        <Head g={g}>about {money(r.spend.perVisit)} a visit</Head>
+        <Follow reduced={rd}>
+          <Line g={g}>
+            {plural(r.spend.visits, 'visit')} this month.
+            {r.spend.ordered > 0 ? ` ${money(r.spend.ordered, true)} of it was ordered in Sufra.` : ''}
+          </Line>
+        </Follow>
+        <Follow reduced={rd} step={2}>
+          <T v="small" style={{ color: g.soft, marginTop: space.lg }}>
+            Estimated from each spot’s price range (about {money(12)}, {money(22)} or {money(40)} a person for $, $$ and $$$){r.spend.ordered > 0 ? ', plus your Sufra orders at their real total' : ''}.
+          </T>
         </Follow>
       </View>
     ),
@@ -339,7 +363,7 @@ function TopSpot({ r, g, reduced }: { r: Recap; g: Ground; reduced: boolean }) {
     <View>
       <T v="title" style={{ color: g.soft }}>Your #1 this month</T>
       <View style={{ marginTop: space.md, borderRadius: radius.lg, overflow: 'hidden' }}>
-        <PlateArt place={r.top.place} width={w} height={Math.round(w * 0.5)} />
+        <Photo uri={r.top.rating.photoUri} width={w} height={Math.round(w * 0.5)} alt={`Food at ${r.top.place.name}`} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg }}>
         <View style={{ flex: 1 }}>

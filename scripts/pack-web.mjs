@@ -11,9 +11,9 @@ const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
 const js = scripts.map((src) => fs.readFileSync(path.join(dist, src)).toString('utf8').replace(/<\/script/gi, '<\\/script'));
 
-const FONTS = ['HankenGrotesk_400Regular', 'HankenGrotesk_500Medium', 'HankenGrotesk_600SemiBold', 'HankenGrotesk_700Bold', 'HankenGrotesk_800ExtraBold', 'ReemKufi_600SemiBold'];
+const FONTS = ['Figtree_400Regular', 'Figtree_500Medium', 'Figtree_600SemiBold', 'Figtree_700Bold', 'Figtree_800ExtraBold', 'ReemKufi_700Bold'];
 const findFont = (name) => {
-  const pkg = name.startsWith('Reem') ? 'reem-kufi' : 'hanken-grotesk';
+  const pkg = name.startsWith('Reem') ? 'reem-kufi' : 'figtree';
   const dir = path.join('node_modules/@expo-google-fonts', pkg, name.replace(/^[A-Za-z]+_/, ''));
   return path.join(dir, `${name}.ttf`);
 };

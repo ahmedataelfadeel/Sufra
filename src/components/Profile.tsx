@@ -46,7 +46,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
           <Avatar user={u} size={72} />
           <View style={{ flex: 1 }}>
-            <T v="title">{isMe ? u.name : u.name}</T>
+            <T style={{ fontFamily: font.extrabold, fontSize: 22, lineHeight: 26, letterSpacing: -0.3 }}>{u.name}</T>
             <T v="small">
               @{u.handle} · {u.school} {u.year ?? ''}
             </T>

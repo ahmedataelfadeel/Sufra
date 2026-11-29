@@ -78,7 +78,7 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
             key={r.label}
             style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: color.line }}
           >
-            <T v="small" style={{ width: 120, color: color.muted }}>
+            <T v="small" style={{ width: 136, color: color.muted }}>
               {r.label}
             </T>
             <T v={unknown ? 'small' : 'bodyStrong'} style={{ flex: 1, color: unknown ? color.muted : color.ink }}>

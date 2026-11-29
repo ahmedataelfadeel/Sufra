@@ -36,7 +36,7 @@ export default function Lists() {
   return (
     <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.md }}>
       <View style={{ paddingHorizontal: space.lg, borderBottomWidth: 1, borderBottomColor: color.line }}>
-        <T v="display">Lists</T>
+        <T v="display">Your lists</T>
         <View style={{ marginTop: space.md }}>
           <Segmented
             value={tab}

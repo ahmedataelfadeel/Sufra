@@ -16,15 +16,16 @@ import { CSS_EASE_OUT, duration, PRESS_SCALE } from '../motion';
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'small' | 'smallStrong' | 'caption' | 'eyebrow' | 'quote';
 
 const variants: Record<Variant, TextStyle> = {
-  display: { fontFamily: font.extrabold, fontSize: 30, lineHeight: 34, letterSpacing: -0.8, color: color.ink },
-  title: { fontFamily: font.bold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: color.ink }, // section titles
+  display: { fontFamily: font.extrabold, fontSize: 26, lineHeight: 30, letterSpacing: -0.6, color: color.ink },
+  // Section labels: 13/800, uppercase, slight tracking ("YOUR LISTS").
+  title: { fontFamily: font.extrabold, fontSize: 13, lineHeight: 18, letterSpacing: 0.6, textTransform: 'uppercase', color: color.ink },
   heading: { fontFamily: font.semibold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2, color: color.ink },
   body: { fontFamily: font.body, fontSize: 16, lineHeight: 24, color: color.ink },
   bodyStrong: { fontFamily: font.semibold, fontSize: 16, lineHeight: 24, color: color.ink },
   small: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.inkSoft },
   smallStrong: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: color.ink },
   caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 16, color: color.muted },
-  eyebrow: { fontFamily: font.semibold, fontSize: 13, lineHeight: 18, color: color.muted }, // sentence case, no tracking
+  eyebrow: { fontFamily: font.extrabold, fontSize: 13, lineHeight: 18, letterSpacing: 0.6, textTransform: 'uppercase', color: color.ink },
   quote: { fontFamily: font.body, fontSize: 15, lineHeight: 22, color: color.ink },
 };
 
@@ -86,8 +87,8 @@ export function Tap({
 
 export function Score({ value, size = 'md', label, solid }: { value: number; size?: 'sm' | 'md' | 'lg'; label?: string; solid?: boolean }) {
   const tone = scoreTone(value, solid);
-  const d = size === 'lg' ? 64 : size === 'md' ? 42 : 34;
-  const fs = size === 'lg' ? 24 : size === 'md' ? 15 : 13;
+  const d = size === 'lg' ? 64 : size === 'md' ? 40 : 32;
+  const fs = size === 'lg' ? 24 : size === 'md' ? 14 : 12;
   return (
     <View style={{ alignItems: 'center' }}>
       <View
@@ -96,7 +97,7 @@ export function Score({ value, size = 'md', label, solid }: { value: number; siz
           height: d,
           borderRadius: d / 2,
           backgroundColor: tone.bg,
-          borderWidth: 2,
+          borderWidth: 1.5,
           borderColor: tone.ring,
           alignItems: 'center',
           justifyContent: 'center',
@@ -293,9 +294,9 @@ export function Reveal({ trigger, children, fromScale = 0.92, fade = true, ms = 
 // ── Photo: a user photo, or a plain empty slot with a small camera ─────────
 
 export function Photo({ uri, width, height, alt }: { uri?: string; width: number | `${number}%`; height: number; alt: string }) {
-  if (uri) return <Image source={{ uri }} accessibilityLabel={alt} style={{ width, height, borderRadius: radius.lg, backgroundColor: color.photo }} contentFit="cover" />;
+  if (uri) return <Image source={{ uri }} accessibilityLabel={alt} style={{ width, height, borderRadius: radius.photo, backgroundColor: color.photo }} contentFit="cover" />;
   return (
-    <View accessibilityLabel={`No photo yet: ${alt}`} style={{ width, height, borderRadius: radius.lg, backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessibilityLabel={`No photo yet: ${alt}`} style={{ width, height, borderRadius: radius.photo, backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="camera" size={20} color={color.faint} />
     </View>
   );

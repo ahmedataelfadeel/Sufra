@@ -94,7 +94,7 @@ export default function Rate() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
-          <T v="title">{place.name}</T>
+          <T style={{ fontFamily: font.extrabold, fontSize: 20, lineHeight: 24 }}>{place.name}</T>
           <T v="small" style={{ marginTop: 4, marginBottom: space.md }}>
             {place.cuisine} · {place.neighborhood}
           </T>

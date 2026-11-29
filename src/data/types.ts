@@ -63,6 +63,10 @@ export type Rating = {
   review?: string;
   dish?: string;
   photoUri?: string;
+  /** How many times they've been, counting this one. */
+  visits?: number;
+  /** Friends they went with (user ids). */
+  withIds?: string[];
   createdAt: string; // ISO
   likes: string[]; // user ids
   comments: Comment[];

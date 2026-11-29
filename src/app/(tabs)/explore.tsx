@@ -31,13 +31,16 @@ const PAGE = 40;
 export default function Explore() {
   const insets = useSafeAreaInsets();
   const { restaurants, stats } = useStore();
-  const params = useLocalSearchParams<{ focus?: string }>();
+  const params = useLocalSearchParams<{ focus?: string; view?: 'list' | 'map'; open?: string }>();
   const input = useRef<{ focus: () => void } | null>(null);
   // The feed's search bar opens Explore with the field focused.
   useEffect(() => { if (params.focus) setTimeout(() => input.current?.focus(), 50); }, [params.focus]);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Set<HalalFilter>>(new Set());
-  const [view, setView] = useState<'list' | 'map'>('list');
+  // The Map tab opens on the map; search and the quick actions open the list.
+  const [view, setView] = useState<'list' | 'map'>(params.view ?? 'map');
+  useEffect(() => { if (params.view) setView(params.view); }, [params.view, params.focus]);
+  const openNow = params.open === '1';
   const [sort, setSort] = useState<Sort>('near');
   const [anchor, setAnchor] = useState<Anchor>(ANCHORS[0]);
   const [certifiedOnly, setCertifiedOnly] = useState(false);
@@ -149,6 +152,13 @@ export default function Explore() {
           );
         })}
       </ScrollView>
+
+      {openNow && (
+        <View style={{ flexDirection: 'row', gap: space.sm, marginHorizontal: space.lg, marginTop: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.sunken }}>
+          <Icon name="clock" size={16} color={color.inkSoft} />
+          <T v="small" style={{ flex: 1 }}>Opening hours aren’t in Sufra yet, so we can’t tell what’s open right now. Each restaurant page will show hours once the public listing data is connected.</T>
+        </View>
+      )}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line }}>
         <T v="small" style={{ flex: 1 }}>

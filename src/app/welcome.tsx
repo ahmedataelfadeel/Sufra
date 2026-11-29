@@ -9,7 +9,7 @@ import { Button, T, Tap } from '../components/ui';
 import { OPEN_PREFS, TRUST_OPTIONS, useStore, visibleFor } from '../data/store';
 import type { HalalPrefs, TrustSource } from '../data/types';
 import { CSS_EASE_OUT, duration } from '../motion';
-import { color, radius, space } from '../theme';
+import { color, font, radius, space } from '../theme';
 
 /**
  * The halal-standard questionnaire. One question a screen, answers you can change later from
@@ -121,9 +121,7 @@ export default function Welcome() {
             <Icon name="chevronLeft" size={24} />
           </Tap>
         ) : (
-          <T v="title" style={{ color: color.maroon, fontWeight: '700' }}>
-            Sufra
-          </T>
+          <T style={{ fontFamily: font.extrabold, fontSize: 22, letterSpacing: -0.8, color: color.maroon }}>sufra</T>
         )}
         <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
           {steps.map((_, k) => (

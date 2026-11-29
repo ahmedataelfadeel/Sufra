@@ -8,12 +8,12 @@ import { T, Tap } from '../../components/ui';
 import { useStore } from '../../data/store';
 import { color, font, space } from '../../theme';
 
-// Feed, Lists, [Rank], Explore, You
+// Feed, Your lists, [Rank], Map, Profile
 const items: { name: string; label: string; icon: IconName }[] = [
   { name: 'index', label: 'Feed', icon: 'home' },
-  { name: 'lists', label: 'Lists', icon: 'lists' },
-  { name: 'explore', label: 'Explore', icon: 'search' },
-  { name: 'me', label: 'You', icon: 'person' },
+  { name: 'lists', label: 'Your lists', icon: 'lists' },
+  { name: 'explore', label: 'Map', icon: 'map' },
+  { name: 'me', label: 'Profile', icon: 'person' },
 ];
 
 export default function TabsLayout() {
@@ -41,8 +41,8 @@ function TabBar({ state, navigateToTab }: { state: { index: number; routes: { na
           const route = state.routes.find((r) => r.name === i.name);
           if (route) navigateToTab(route.key);
         }} style={{ flex: 1, alignItems: 'center', paddingTop: 12 }} accessibilityLabel={i.label}>
-        <Icon name={i.icon} size={24} color={on ? color.ink : color.inkSoft} strokeWidth={on ? 2.1 : 1.75} />
-        <T v="caption" style={{ marginTop: 4, fontSize: 11, lineHeight: 14, fontFamily: on ? font.bold : font.medium, color: on ? color.ink : color.inkSoft }}>
+        <Icon name={i.icon} size={24} color={on ? color.maroon : color.inkSoft} strokeWidth={on ? 2 : 1.6} />
+        <T v="caption" style={{ marginTop: 4, fontSize: 11, lineHeight: 14, fontFamily: on ? font.bold : font.medium, color: on ? color.maroon : color.inkSoft }}>
           {i.label}
         </T>
       </Tap>

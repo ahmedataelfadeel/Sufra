@@ -27,7 +27,17 @@ export type Recap = {
   persona: { name: string; line: string };
   /** Share of places this month with a named certifier. */
   certifiedShare: number;
+  /**
+   * Money spent on food this month. Orders placed in Sufra count at their real total;
+   * every other visit is estimated from the spot's price range.
+   */
+  spend: { total: number; ordered: number; estimated: number; visits: number; perVisit: number };
 };
+
+/** Typical spend per person for one visit, by price range ($, $$, $$$). Unknown ranges use the middle. */
+export const SPEND_PER_VISIT = { 1: 12, 2: 22, 3: 40, unknown: 18 } as const;
+
+export type OrderRecord = { restaurantId: string; total: number; createdAt: string };
 
 const monthKey = (iso: string) => iso.slice(0, 7);
 
@@ -65,8 +75,9 @@ export function buildRecap(opts: {
   restaurant: (id: string) => Restaurant;
   user: (id: string) => User;
   friendIds: string[];
+  orders?: OrderRecord[];
 }): Recap | undefined {
-  const { meId, month, ratings, restaurant, user, friendIds } = opts;
+  const { meId, month, ratings, restaurant, user, friendIds, orders = [] } = opts;
   const mineAll = ratings.filter((r) => r.userId === meId);
   const mine = mineAll.filter((r) => monthKey(r.createdAt) === month).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   if (mine.length < 2) return undefined;
@@ -130,5 +141,17 @@ export function buildRecap(opts: {
     avg,
     persona,
     certifiedShare: places.filter((p) => p.halal.path === 'certified').length / places.length,
+    spend: (() => {
+      const monthOrders = orders.filter((o) => monthKey(o.createdAt) === month);
+      const ordered = monthOrders.reduce((t, o) => t + o.total, 0);
+      const orderedAt = new Set(monthOrders.map((o) => o.restaurantId));
+      // One visit per rating this month (its visit count isn't month-scoped), minus places paid for through Sufra.
+      const estimated = mine
+        .filter((r) => !orderedAt.has(r.restaurantId))
+        .reduce((t, r) => t + SPEND_PER_VISIT[restaurant(r.restaurantId).price ?? 'unknown'], 0);
+      const visits = mine.length;
+      const total = Math.round(ordered + estimated);
+      return { total, ordered: Math.round(ordered * 100) / 100, estimated, visits, perVisit: visits ? Math.round(total / visits) : 0 };
+    })(),
   };
 }

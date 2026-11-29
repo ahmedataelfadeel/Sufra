@@ -8,7 +8,7 @@ import { color } from '../theme';
 export type IconName =
   | 'feed' | 'search' | 'plus' | 'lists' | 'person' | 'heart' | 'heartFill' | 'comment'
   | 'bookmark' | 'bookmarkFill' | 'check' | 'x' | 'pin' | 'chevronRight' | 'chevronLeft'
-  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star' | 'bell' | 'home' | 'menu' | 'trend' | 'navigate';
+  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star' | 'bell' | 'home' | 'menu' | 'trend' | 'navigate' | 'clock' | 'share' | 'sliders' | 'hash';
 
 type Props = { name: IconName; size?: number; color?: string; strokeWidth?: number };
 
@@ -31,6 +31,19 @@ function render(name: IconName, p: object, c: string) {
           <Circle cx={12} cy={12} r={4} {...p} />
         </>
       );
+    case 'clock':
+      return (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...p} />
+          <Path d="M12 7.5V12l3 2" {...p} />
+        </>
+      );
+    case 'share':
+      return <Path d="M12 15V4M8 7.5 12 4l4 3.5M6 11v7.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V11" {...p} />;
+    case 'sliders':
+      return <Path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" {...p} />;
+    case 'hash':
+      return <Path d="M9 4 7 20M17 4l-2 16M4.5 9h15M4 15h15" {...p} />;
     case 'menu':
       return <Path d="M4 7h16M4 12h16M4 17h16" {...p} />;
     case 'trend':

@@ -1,23 +1,23 @@
-// Sufra design tokens (Beli-style restyle, Nov 2026). Mostly white, ONE accent: Sufra rust,
-// for the logo, quick-action pills, score rings, links and the centre + button. Photos are
-// the only other colour on screen.
+// Sufra design tokens ("D — Everyday", Nov 2026). White, greys and ONE accent, Sufra rust:
+// logo, quick-action pills, score circles, links, active tab, badge and main buttons.
+// Photos are the only other colour on screen.
 
 export const color = {
   paper: '#FFFFFF',
   card: '#FFFFFF',
-  sunken: '#F3F2F0', // search field, chips, quiet panels
-  photo: '#ECEAE6', // empty photo slot
-  line: '#E7E5E2',
-  lineStrong: '#E7E5E2',
+  sunken: '#F3F3F3', // search field, chips, quiet panels
+  photo: '#EAE7E4', // empty photo slot
+  line: '#ECECEC',
+  lineStrong: '#D6D6D6', // outlined buttons and controls
 
-  ink: '#1A1918',
-  inkSoft: '#6B6864',
-  muted: '#6B6864',
+  ink: '#191919',
+  inkSoft: '#6B6B6B',
+  muted: '#6B6B6B',
   faint: '#B9B5B0', // strokes only, never text
 
   maroon: '#7A2E1D', // brand rust
   maroonDeep: '#5E2216',
-  maroonTint: '#F5F4F2', // retired tint: maps to the neutral surface
+  maroonTint: '#F3F3F3', // retired tint: maps to the neutral surface
 
   // No status colours: every legacy accent name points at rust or neutrals.
   great: '#7A2E1D',
@@ -27,31 +27,35 @@ export const color = {
   low: '#7A2E1D',
   lowInk: '#7A2E1D',
   ochre: '#7A2E1D',
-  ochreDeep: '#1A1918',
-  ochreTint: '#F3F2F0',
-  olive: '#1A1918',
-  oliveTint: '#F3F2F0',
-  avatar: '#ECEAE6', // neutral avatar fill, no per-person tints
+  ochreDeep: '#191919',
+  ochreTint: '#F3F3F3',
+  olive: '#191919',
+  oliveTint: '#F3F3F3',
+  avatar: '#EAE7E4', // neutral avatar fill, no per-person tints
 
   white: '#FFFFFF',
 } as const;
 
 export const font = {
-  display: 'HankenGrotesk_700Bold',
-  displayItalic: 'HankenGrotesk_400Regular',
-  displayBold: 'HankenGrotesk_800ExtraBold',
-  body: 'HankenGrotesk_400Regular',
-  medium: 'HankenGrotesk_500Medium',
-  semibold: 'HankenGrotesk_600SemiBold',
-  bold: 'HankenGrotesk_700Bold',
-  extrabold: 'HankenGrotesk_800ExtraBold',
-  arabic: 'ReemKufi_600SemiBold',
+  display: 'Figtree_800ExtraBold',
+  displayItalic: 'Figtree_400Regular',
+  displayBold: 'Figtree_800ExtraBold',
+  body: 'Figtree_400Regular',
+  medium: 'Figtree_500Medium',
+  semibold: 'Figtree_600SemiBold',
+  bold: 'Figtree_700Bold',
+  extrabold: 'Figtree_800ExtraBold',
+  arabic: 'ReemKufi_700Bold',
 } as const;
 
 // See DESIGN.md. 4px base, 8px rhythm.
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, huge: 48 } as const;
 
-export const radius = { sm: 8, md: 12, lg: 14, pill: 999 } as const; // lg: cards and photos
+// 8 photos, 10 cards and buttons, 16 pills.
+export const radius = { sm: 8, photo: 8, md: 10, lg: 10, pill: 16 } as const;
+
+/** Screen padding. */
+export const PAD = 16;
 
 export type Tier = 'great' | 'fine' | 'low';
 /** Score scale: great 4.5+, fine 3.0–4.4, low under 3. */

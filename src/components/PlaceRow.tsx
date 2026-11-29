@@ -37,7 +37,7 @@ export function PlaceRow({
               width: 24,
               fontFamily: font.display,
               fontSize: 18,
-              color: rank <= 3 ? color.maroon : color.muted,
+              color: rank <= 3 ? color.ink : color.muted,
               textAlign: 'center',
               fontVariant: ['tabular-nums'],
             }}

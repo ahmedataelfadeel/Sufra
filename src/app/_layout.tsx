@@ -1,12 +1,12 @@
 import {
-  HankenGrotesk_400Regular,
-  HankenGrotesk_500Medium,
-  HankenGrotesk_600SemiBold,
-  HankenGrotesk_700Bold,
-  HankenGrotesk_800ExtraBold,
+  Figtree_400Regular,
+  Figtree_500Medium,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+  Figtree_800ExtraBold,
   useFonts,
-} from "@expo-google-fonts/hanken-grotesk";
-import { ReemKufi_600SemiBold } from "@expo-google-fonts/reem-kufi";
+} from "@expo-google-fonts/figtree";
+import { ReemKufi_700Bold } from "@expo-google-fonts/reem-kufi";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { Platform, View, useWindowDimensions } from "react-native";
@@ -27,12 +27,12 @@ export default function RootLayout() {
   // The single-file web preview ships its fonts inline (scripts/pack-web.mjs) and sets this flag.
   const inlineFonts = Platform.OS === 'web' && typeof window !== 'undefined' && (window as unknown as { __SUFRA_INLINE_FONTS?: boolean }).__SUFRA_INLINE_FONTS;
   const [loaded, fontError] = useFonts(inlineFonts ? {} : {
-    HankenGrotesk_400Regular,
-    HankenGrotesk_500Medium,
-    HankenGrotesk_600SemiBold,
-    HankenGrotesk_700Bold,
-    HankenGrotesk_800ExtraBold,
-    ReemKufi_600SemiBold,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+    Figtree_800ExtraBold,
+    ReemKufi_700Bold,
   });
 
   const { width } = useWindowDimensions();

@@ -20,16 +20,16 @@ export function PlacesMap({ places, center = CAMPUS }: { places: Restaurant[]; c
   const y = (lat: number) => (1 - (lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * h;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#EFE8DC' }}>
+    <View style={{ flex: 1, backgroundColor: '#F3F3F3' }}>
       <Svg width={width} height={h} style={{ position: 'absolute' }}>
-        <Rect width={width} height={h} fill="#EFE8DC" />
+        <Rect width={width} height={h} fill="#F3F3F3" />
         {Array.from({ length: 14 }, (_, i) => (
-          <Path key={`a${i}`} d={`M${(i * width) / 13} 0V${h}`} stroke="#E3DACB" strokeWidth={i % 4 === 0 ? 4 : 1.5} />
+          <Path key={`a${i}`} d={`M${(i * width) / 13} 0V${h}`} stroke="#E6E6E6" strokeWidth={i % 4 === 0 ? 4 : 1.5} />
         ))}
         {Array.from({ length: 12 }, (_, i) => (
-          <Path key={`b${i}`} d={`M0 ${(i * h) / 11}H${width}`} stroke="#E3DACB" strokeWidth={i % 3 === 0 ? 4 : 1.5} />
+          <Path key={`b${i}`} d={`M0 ${(i * h) / 11}H${width}`} stroke="#E6E6E6" strokeWidth={i % 3 === 0 ? 4 : 1.5} />
         ))}
-        <Path d={`M0 ${y(34.03)} L${width} ${y(34.035)}`} stroke="#DCCFBC" strokeWidth={9} />
+        <Path d={`M0 ${y(34.03)} L${width} ${y(34.035)}`} stroke="#DADADA" strokeWidth={9} />
         <Circle cx={x(center.lng)} cy={y(center.lat)} r={7} fill={color.ink} />
       </Svg>
       <View style={{ position: 'absolute', left: x(center.lng) + 10, top: y(center.lat) - 8 }}>

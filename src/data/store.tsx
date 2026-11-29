@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import * as seed from './seed';
+import type { OrderRecord } from './recap';
 import type { HalalPrefs, Rating, Restaurant, User } from './types';
 
 /**
@@ -16,10 +17,12 @@ type State = {
   wantToTry: Record<string, string[]>;
   /** Your halal standard from the first-open questionnaire; null until answered. */
   prefs: HalalPrefs | null;
+  /** Demo orders placed in Sufra (used for money spent in the recap). */
+  orders: OrderRecord[];
 };
 
 const KEY = 'sufra:v3';
-const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry, prefs: null };
+const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry, prefs: null, orders: [] };
 
 export * from './queries';
 import { type PlaceStats } from './queries';
@@ -39,6 +42,7 @@ type Ctx = State & {
   toggleFollow: (userId: string) => void;
   toggleWant: (restaurantId: string) => void;
   setPrefs: (prefs: HalalPrefs) => void;
+  addOrder: (order: OrderRecord) => void;
   reset: () => void;
 };
 
@@ -100,6 +104,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         comments: [],
         ...input,
       };
+      const prev = state.ratings.find((r) => r.userId === seed.ME && r.restaurantId === input.restaurantId);
+      rating.visits = (prev?.visits ?? 0) + 1;
       setState((s) => ({
         ...s,
         // One rating per place per person: re-rating replaces the old one.
@@ -138,6 +144,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
       }),
     setPrefs: (prefs) => setState((s) => ({ ...s, prefs })),
+    addOrder: (order) => setState((s) => ({ ...s, orders: [...(s.orders ?? []), order] })),
     reset: () => setState(initial),
   };
 
