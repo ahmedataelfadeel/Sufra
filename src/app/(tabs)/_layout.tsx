@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '../../components/Icon';
 import { T, Tap } from '../../components/ui';
+import { useStore } from '../../data/store';
 import { color, space } from '../../theme';
 
 const items: { name: string; label: string; icon: IconName }[] = [
@@ -15,6 +16,9 @@ const items: { name: string; label: string; icon: IconName }[] = [
 ];
 
 export default function TabsLayout() {
+  const { ready, prefs } = useStore();
+  // First open: ask for the halal standard before showing any places.
+  if (ready && prefs == null) return <Redirect href="/welcome" />;
   return (
     <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.paper } }} tabBar={(props) => <TabBar {...props} />}>
       {items.map((i) => (

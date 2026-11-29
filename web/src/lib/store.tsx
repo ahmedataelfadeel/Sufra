@@ -2,7 +2,7 @@
 
 import * as seed from '@data/seed';
 import { placeStats, type PlaceStats } from '@data/queries';
-import type { Rating, Restaurant, User } from '@data/types';
+import type { HalalPrefs, Rating, Restaurant, User } from '@data/types';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 /**
@@ -14,10 +14,12 @@ type State = {
   ratings: Rating[];
   follows: Record<string, string[]>;
   wantToTry: Record<string, string[]>;
+  /** Your halal standard from the questionnaire; null until you've answered it. */
+  prefs: HalalPrefs | null;
 };
 
 const KEY = 'sufra-web:v1';
-const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry };
+const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry, prefs: null };
 
 type Ctx = State & {
   me: User;
@@ -33,6 +35,7 @@ type Ctx = State & {
   comment: (ratingId: string, body: string) => void;
   toggleFollow: (userId: string) => void;
   toggleWant: (restaurantId: string) => void;
+  setPrefs: (prefs: HalalPrefs) => void;
   reset: () => void;
 };
 
@@ -48,7 +51,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setState(JSON.parse(raw));
+      if (raw) setState({ ...initial, ...JSON.parse(raw) });
     } catch {}
     setLoaded(true);
   }, []);
@@ -106,6 +109,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const mine = s.wantToTry[seed.ME] ?? [];
           return { ...s, wantToTry: { ...s.wantToTry, [seed.ME]: mine.includes(restaurantId) ? mine.filter((r) => r !== restaurantId) : [restaurantId, ...mine] } };
         }),
+      setPrefs: (prefs) => setState((s) => ({ ...s, prefs })),
       reset: () => setState(initial),
     }),
     [state, friendIds, stats],

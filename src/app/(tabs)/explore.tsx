@@ -8,6 +8,7 @@ import { PlacesMap } from '../../components/PlacesMap';
 import { Chip, Divider, T, Tap, dot, priceLabel } from '../../components/ui';
 import { ANCHORS, type Anchor, fmtMiles, matchedDish, matchesFilters, matchesQuery, milesFrom, useStore } from '../../data/store';
 import type { HalalFilter } from '../../data/types';
+import { usePrefs } from '../../data/usePrefs';
 import { color, font, radius, space } from '../../theme';
 
 const FILTERS: { key: HalalFilter; label: string; excludes?: HalalFilter }[] = [
@@ -15,8 +16,9 @@ const FILTERS: { key: HalalFilter; label: string; excludes?: HalalFilter }[] = [
   { key: 'nonZabiha', label: 'Non-zabiha', excludes: 'zabiha' },
   { key: 'hand', label: 'Hand-slaughtered', excludes: 'machine' },
   { key: 'machine', label: 'Machine-slaughtered', excludes: 'hand' },
-  { key: 'noAlcohol', label: 'No alcohol' },
   { key: 'noPork', label: 'No pork' },
+  { key: 'noAlcohol', label: 'No alcohol or wine' },
+  { key: 'noCross', label: 'No cross-contamination' },
 ];
 
 const SUGGESTIONS = ['birria', 'biryani', 'shawarma', 'dumplings', 'burger', 'koobideh'];
@@ -35,6 +37,9 @@ export default function Explore() {
   const [anchor, setAnchor] = useState<Anchor>(ANCHORS[0]);
   const [certifiedOnly, setCertifiedOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE);
+  const { visible, answered } = usePrefs();
+  const [mineOnly, setMineOnly] = useState(true);
+  const tailored = answered && mineOnly;
 
   const toggle = (f: (typeof FILTERS)[number]) =>
     setFilters((prev) => {
@@ -51,14 +56,14 @@ export default function Explore() {
   // so places nobody has rated yet don't all pile up in random order.
   const results = useMemo(() => {
     const dist = new Map(restaurants.map((r) => [r.id, milesFrom(r, anchor)]));
-    const list = restaurants.filter((r) => matchesQuery(r, q) && matchesFilters(r, filters) && (!certifiedOnly || r.halal.path === 'certified'));
+    const list = restaurants.filter((r) => matchesQuery(r, q) && matchesFilters(r, filters) && (!certifiedOnly || r.halal.path === 'certified') && (!tailored || visible(r)));
     return list
       .map((r) => ({ r, d: dist.get(r.id)!, s: stats(r.id).avg }))
       .sort((a, b) => (sort === 'top' ? b.s - a.s || a.d - b.d : a.d - b.d))
       .map((x) => ({ ...x.r, _miles: x.d }));
-  }, [restaurants, q, filters, sort, stats, anchor, certifiedOnly]);
+  }, [restaurants, q, filters, sort, stats, anchor, certifiedOnly, tailored, visible]);
   const shown = results.slice(0, limit);
-  useEffect(() => setLimit(PAGE), [q, filters, sort, certifiedOnly]);
+  useEffect(() => setLimit(PAGE), [q, filters, sort, certifiedOnly, tailored]);
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.md }}>
@@ -105,6 +110,18 @@ export default function Explore() {
           </T>
         )}
       </View>
+
+      {answered && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, marginTop: space.md }}>
+          <Icon name="shield" size={16} color={color.maroon} />
+          <T v="small" style={{ flex: 1 }}>
+            {tailored ? 'Showing places that fit your halal standard. ' : 'Showing every place. '}
+            <T v="smallStrong" style={{ color: color.maroon }} onPress={() => setMineOnly((v) => !v)}>
+              {tailored ? 'Show all' : 'Only mine'}
+            </T>
+          </T>
+        </View>
+      )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 36, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, alignItems: 'center' }}>
         <Chip label="Certified" active={certifiedOnly} onPress={() => setCertifiedOnly((v) => !v)} />
@@ -177,7 +194,7 @@ export default function Explore() {
             <View style={{ padding: space.xxl, alignItems: 'center' }}>
               <T v="heading">Nothing yet</T>
               <T v="small" style={{ textAlign: 'center', marginTop: space.xs }}>
-                No verified spots match. Try fewer filters, or tell us a place we should check.
+                {tailored ? 'No places match your standard and filters. Try fewer filters, or tap Show all.' : 'No verified spots match. Try fewer filters, or tell us a place we should check.'}
               </T>
             </View>
           }

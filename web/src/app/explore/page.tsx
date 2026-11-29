@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { PlaceRow } from '@/components/PlaceRow';
 import { Chip, Divider, PageTitle, cx, dot, priceLabel } from '@/components/ui';
+import { usePrefs } from '@/lib/prefs';
 import { useStore } from '@/lib/store';
 
 const PlacesMap = dynamic(() => import('@/components/PlacesMap').then((m) => m.PlacesMap), { ssr: false });
@@ -17,8 +18,9 @@ const FILTERS: { key: HalalFilter; label: string; excludes?: HalalFilter }[] = [
   { key: 'nonZabiha', label: 'Non-zabiha', excludes: 'zabiha' },
   { key: 'hand', label: 'Hand-slaughtered', excludes: 'machine' },
   { key: 'machine', label: 'Machine-slaughtered', excludes: 'hand' },
-  { key: 'noAlcohol', label: 'No alcohol' },
   { key: 'noPork', label: 'No pork' },
+  { key: 'noAlcohol', label: 'No alcohol or wine' },
+  { key: 'noCross', label: 'No cross-contamination' },
 ];
 const SUGGESTIONS = ['birria', 'biryani', 'shawarma', 'dumplings', 'burger', 'koobideh'];
 const PAGE = 40;
@@ -32,6 +34,9 @@ export default function Explore() {
   const [anchor, setAnchor] = useState<Anchor>(ANCHORS[0]);
   const [certifiedOnly, setCertifiedOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE);
+  const { visible, answered } = usePrefs();
+  const [mineOnly, setMineOnly] = useState(true);
+  const tailored = answered && mineOnly;
 
   const toggle = (f: (typeof FILTERS)[number]) =>
     setFilters((prev) => {
@@ -47,11 +52,11 @@ export default function Explore() {
   // Distance is from the chosen anchor; top rated breaks ties by distance.
   const results = useMemo(() => {
     return restaurants
-      .filter((r) => matchesQuery(r, q) && matchesFilters(r, filters) && (!certifiedOnly || r.halal.path === 'certified'))
+      .filter((r) => (!tailored || visible(r)) && matchesQuery(r, q) && matchesFilters(r, filters) && (!certifiedOnly || r.halal.path === 'certified'))
       .map((r) => ({ r, d: milesFrom(r, anchor), s: stats(r.id).avg }))
       .sort((a, b) => (sort === 'top' ? b.s - a.s || a.d - b.d : a.d - b.d));
-  }, [restaurants, q, filters, sort, stats, anchor, certifiedOnly]);
-  useEffect(() => setLimit(PAGE), [q, filters, sort, certifiedOnly, anchor]);
+  }, [restaurants, q, filters, sort, stats, anchor, certifiedOnly, tailored, visible]);
+  useEffect(() => setLimit(PAGE), [q, filters, sort, certifiedOnly, anchor, tailored]);
   const shown = results.slice(0, limit);
   const mapPlaces = useMemo(() => results.map((x) => x.r), [results]);
 
@@ -81,6 +86,16 @@ export default function Explore() {
           </p>
         )}
       </div>
+
+      {answered && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 px-5 text-small text-ink-soft lg:px-6">
+          <Icon name="shield" size={16} className="text-maroon" />
+          {tailored ? 'Showing places that fit your halal standard.' : 'Showing every place, including ones outside your standard.'}
+          <button type="button" onClick={() => setMineOnly((v) => !v)} className="font-semibold text-maroon hover:underline">
+            {tailored ? 'Show all' : 'Only mine'}
+          </button>
+        </p>
+      )}
 
       <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-5 lg:px-6">
         <Chip label="Certified" active={certifiedOnly} onClick={() => setCertifiedOnly((v) => !v)} />

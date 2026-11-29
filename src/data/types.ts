@@ -16,6 +16,11 @@ export type HalalInfo = {
   slaughter: Slaughter | null;
   servesAlcohol: boolean | null;
   servesPork: boolean | null;
+  /**
+   * Cross-contamination risk: true when halal food shares grills, fryers or utensils with
+   * non-halal food; false when the kitchen keeps them apart (or has nothing non-halal).
+   */
+  crossContamination: boolean | null;
   note?: string;
   /** Where the halal info comes from. */
   source: { label: string; url: string };
@@ -70,4 +75,21 @@ export type Comment = {
   createdAt: string;
 };
 
-export type HalalFilter = 'zabiha' | 'nonZabiha' | 'hand' | 'machine' | 'noAlcohol' | 'noPork';
+export type HalalFilter = 'zabiha' | 'nonZabiha' | 'hand' | 'machine' | 'noAlcohol' | 'noPork' | 'noCross';
+
+/** Where a place's halal status comes from, for the "who do you trust" question. */
+export type TrustSource = 'HMS' | 'HFSAA' | 'otherCertifier' | 'team' | 'restaurant';
+
+/** A person's halal standard, from the questionnaire. Each `true` is a hard requirement. */
+export type HalalPrefs = {
+  zabihaOnly: boolean;
+  handSlaughterOnly: boolean;
+  noPork: boolean;
+  /** No alcohol on site, wine included. */
+  noAlcohol: boolean;
+  noCrossContamination: boolean;
+  /** Sources whose word you accept. A place from any other source is left out. */
+  trust: TrustSource[];
+  /** Also hide places where a fact you care about isn't confirmed yet. */
+  strict: boolean;
+};

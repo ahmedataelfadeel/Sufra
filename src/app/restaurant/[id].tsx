@@ -3,12 +3,13 @@ import { useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HalalPanel } from '../../components/Halal';
+import { HalalPanel, StandardBanner } from '../../components/Halal';
 import { Icon } from '../../components/Icon';
 import { PlateArt } from '../../components/PlateArt';
 import { Avatar, Button, Divider, Reveal, Score, T, Tap, dot, priceLabel } from '../../components/ui';
 import { fmtMiles, milesFrom, timeAgo, useStore } from '../../data/store';
 import type { Rating } from '../../data/types';
+import { usePrefs } from '../../data/usePrefs';
 import { useAppWidth } from '../../layout';
 import { color, font, radius, space } from '../../theme';
 
@@ -20,6 +21,7 @@ export default function RestaurantScreen() {
   const place = restaurant(id);
   const st = stats(id);
   const saved = (wantToTry[me.id] ?? []).includes(id);
+  const { answered, check } = usePrefs();
 
   const { mine, friends, community } = useMemo(() => {
     const all = ratings.filter((r) => r.restaurantId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -50,6 +52,12 @@ export default function RestaurantScreen() {
               {place.address} · {fmtMiles(milesFrom(place))} from campus
             </T>
           </View>
+
+          {answered && (
+            <View style={{ marginTop: space.lg }}>
+              <StandardBanner check={check(place)} />
+            </View>
+          )}
 
           {/* Scores: friends first, then everyone. */}
           <View style={{ flexDirection: 'row', marginTop: space.xl, gap: space.md }}>
@@ -117,7 +125,8 @@ export default function RestaurantScreen() {
             <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} color={saved ? color.maroon : color.ink} />
           </Reveal>
         </Tap>
-        <Button label={mine ? 'Update your rating' : 'Rate this place'} onPress={() => router.push({ pathname: '/rate', params: { id } })} style={{ flex: 1 }} />
+        <Button kind="secondary" label={mine ? 'Rate again' : 'Rate'} onPress={() => router.push({ pathname: '/rate', params: { id } })} style={{ flex: 1 }} />
+        <Button label="Order" onPress={() => router.push({ pathname: '/order', params: { id } })} style={{ flex: 1 }} />
       </View>
     </View>
   );

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import * as seed from './seed';
-import type { Rating, Restaurant, User } from './types';
+import type { HalalPrefs, Rating, Restaurant, User } from './types';
 
 /**
  * Local-first store. The demo runs entirely on-device from the seed data, and
@@ -14,10 +14,12 @@ type State = {
   ratings: Rating[];
   follows: Record<string, string[]>;
   wantToTry: Record<string, string[]>;
+  /** Your halal standard from the first-open questionnaire; null until answered. */
+  prefs: HalalPrefs | null;
 };
 
 const KEY = 'sufra:v3';
-const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry };
+const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry, prefs: null };
 
 export * from './queries';
 import { type PlaceStats } from './queries';
@@ -36,6 +38,7 @@ type Ctx = State & {
   comment: (ratingId: string, body: string) => void;
   toggleFollow: (userId: string) => void;
   toggleWant: (restaurantId: string) => void;
+  setPrefs: (prefs: HalalPrefs) => void;
   reset: () => void;
 };
 
@@ -48,7 +51,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (raw) setState(JSON.parse(raw));
+        if (raw) setState({ ...initial, ...JSON.parse(raw) });
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -134,6 +137,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           wantToTry: { ...s.wantToTry, [seed.ME]: mine.includes(restaurantId) ? mine.filter((r) => r !== restaurantId) : [restaurantId, ...mine] },
         };
       }),
+    setPrefs: (prefs) => setState((s) => ({ ...s, prefs })),
     reset: () => setState(initial),
   };
 

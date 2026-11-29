@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 
-import { HalalPanel } from '@/components/Halal';
+import { HalalPanel, StandardBanner } from '@/components/Halal';
+import { usePrefs } from '@/lib/prefs';
 import { Icon } from '@/components/Icon';
 import { PlateArt } from '@/components/PlateArt';
 import { Avatar, ButtonLink, Divider, EmptyScore, Score, dot, href, priceLabel } from '@/components/ui';
@@ -19,6 +20,7 @@ function RestaurantPage() {
   const place = restaurant(id);
   const st = stats(id);
   const saved = (wantToTry[me.id] ?? []).includes(id);
+  const { check, answered } = usePrefs();
 
   const { mine, friends, community } = useMemo(() => {
     const all = ratings.filter((r) => r.restaurantId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -54,6 +56,12 @@ function RestaurantPage() {
           </span>
         </p>
 
+        {answered && (
+          <div className="mt-4">
+            <StandardBanner check={check(place)} />
+          </div>
+        )}
+
         {/* Scores: friends first, then everyone. */}
         <div className="mt-5 grid grid-cols-3 gap-3">
           <ScoreBlock label="Friends" value={st.friendAvg} sub={st.friendCount ? `${st.friendCount} ${st.friendCount === 1 ? 'rating' : 'ratings'}` : 'None yet'} />
@@ -75,8 +83,11 @@ function RestaurantPage() {
                 <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} className={saved ? 'text-maroon' : undefined} />
               </span>
             </button>
-            <ButtonLink href={href.rate(id)} className="flex-1">
-              {mine ? 'Update your rating' : 'Rate this place'}
+            <ButtonLink kind="secondary" href={href.rate(id)} className="flex-1">
+              {mine ? 'Rate again' : 'Rate'}
+            </ButtonLink>
+            <ButtonLink href={`/order/?id=${encodeURIComponent(id)}`} className="flex-1">
+              Order
             </ButtonLink>
           </div>
         </div>

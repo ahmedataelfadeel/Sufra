@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useStore } from '../data/store';
+import { prefsSummary, useStore } from '../data/store';
 import { color, font, radius, space } from '../theme';
 import { FeedCard } from './FeedCard';
 import { Icon } from './Icon';
@@ -77,6 +77,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
           </T>
         ) : null}
 
+        {isMe && <StandardCard />}
         {isMe && <RecapBanner style={{ marginTop: space.lg }} />}
 
         {!isMe && (
@@ -129,5 +130,27 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
         </View>
       )}
     </ScrollView>
+  );
+}
+
+function StandardCard() {
+  const { prefs } = useStore();
+  return (
+    <View style={{ marginTop: space.lg, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, backgroundColor: color.card }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Icon name="shield" size={18} color={color.maroon} />
+        <T v="bodyStrong" style={{ flex: 1 }}>
+          Your halal standard
+        </T>
+        <Tap onPress={() => router.push({ pathname: '/welcome', params: { edit: '1' } })} style={{ paddingHorizontal: space.sm, paddingVertical: 4 }}>
+          <T v="smallStrong" style={{ color: color.maroon }}>
+            Edit
+          </T>
+        </Tap>
+      </View>
+      <T v="small" style={{ marginTop: 4 }}>
+        {prefs ? prefsSummary(prefs) : 'Not set yet. Places aren\u2019t tailored to you.'}
+      </T>
+    </View>
   );
 }

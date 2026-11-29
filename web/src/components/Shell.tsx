@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, type ReactNode } from 'react';
+
+import { useStore } from '@/lib/store';
 
 import { Icon, type IconName } from './Icon';
 import { Rail } from './Rail';
@@ -16,7 +18,7 @@ const nav: { path: string; label: string; icon: IconName }[] = [
 ];
 
 /** Screens that take the whole column and hide the bottom bar. */
-const immersive = ['/recap/', '/rate/', '/restaurant/', '/post/'];
+const immersive = ['/recap/', '/rate/', '/restaurant/', '/post/', '/order/'];
 
 /**
  * Three layouts from one tree (DESIGN.md section 6): phone (bottom bar), laptop (sidebar +
@@ -27,6 +29,17 @@ export function Shell({ children }: { children: ReactNode }) {
   const norm = path.endsWith('/') ? path : `${path}/`;
   const isOn = (p: string) => (p === '/' ? norm === '/' : norm.startsWith(p));
   const full = immersive.some((p) => norm.startsWith(p));
+  const router = useRouter();
+  const { prefs } = useStore();
+  const onboarding = norm.startsWith('/welcome/');
+
+  // First open: ask for the halal standard before anything else.
+  useEffect(() => {
+    if (prefs === null && !onboarding) router.replace('/welcome/');
+  }, [prefs, onboarding, router]);
+
+  if (onboarding) return <main className="mx-auto min-h-dvh w-full max-w-[560px]">{children}</main>;
+  if (prefs === null) return <div className="min-h-dvh bg-paper" />;
 
   return (
     <div className="min-h-dvh lg:flex lg:justify-center">

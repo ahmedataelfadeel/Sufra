@@ -1,5 +1,5 @@
 // Pure helpers shared by the phone app (src/) and the web app (web/). No React Native here.
-import type { HalalFilter, Rating, Restaurant } from './types';
+import type { HalalFilter, HalalPrefs, Rating, Restaurant, TrustSource } from './types';
 
 // The demo pins "you" to the middle of campus so distances read sensibly.
 export const CAMPUS = { lat: 34.0224, lng: -118.2851 };
@@ -55,7 +55,87 @@ export function matchesFilters(r: Restaurant, filters: Set<HalalFilter>) {
   if (filters.has('machine') && h.slaughter !== 'machine') return false;
   if (filters.has('noAlcohol') && h.servesAlcohol !== false) return false;
   if (filters.has('noPork') && h.servesPork !== false) return false;
+  if (filters.has('noCross') && h.crossContamination !== false) return false;
   return true;
+}
+
+// ── Halal standards (the questionnaire) ────────────────────────────────────
+
+export const TRUST_OPTIONS: { key: TrustSource; label: string; detail: string }[] = [
+  { key: 'HMS', label: 'HMS', detail: 'Halal Monitoring Services' },
+  { key: 'HFSAA', label: 'HFSAA', detail: 'Halal Food Standards Alliance of America' },
+  { key: 'otherCertifier', label: 'Other certifiers', detail: 'Any other named certifier' },
+  { key: 'team', label: 'Sufra team checks', detail: 'We confirmed it with the restaurant' },
+  { key: 'restaurant', label: 'The restaurant’s word', detail: 'The restaurant says it’s fully halal' },
+];
+
+/** Accepts everything; nothing is hidden until someone answers the questionnaire. */
+export const OPEN_PREFS: HalalPrefs = {
+  zabihaOnly: false,
+  handSlaughterOnly: false,
+  noPork: false,
+  noAlcohol: false,
+  noCrossContamination: false,
+  trust: TRUST_OPTIONS.map((t) => t.key),
+  strict: false,
+};
+
+export function trustSourceOf(r: Restaurant): TrustSource {
+  const h = r.halal;
+  if (h.path === 'team') return 'team';
+  if (h.path === 'listed') return 'restaurant';
+  if (h.certifier?.startsWith('HMS')) return 'HMS';
+  if (h.certifier?.startsWith('HFSAA')) return 'HFSAA';
+  return 'otherCertifier';
+}
+
+export type PrefCheck = {
+  /** meets: every requirement confirmed. unknown: nothing broken, something unconfirmed. fails: breaks one. */
+  status: 'meets' | 'unknown' | 'fails';
+  fails: string[];
+  unknown: string[];
+};
+
+/**
+ * Check a place against someone's standard. A fact we haven't confirmed is never treated as
+ * passing or failing: it's reported as unknown, and only `strict` hides it.
+ */
+export function checkPrefs(r: Restaurant, p: HalalPrefs): PrefCheck {
+  const h = r.halal;
+  const fails: string[] = [];
+  const unknown: string[] = [];
+  const need = (on: boolean, value: boolean | null, ok: boolean, failLabel: string, unknownLabel: string) => {
+    if (!on) return;
+    if (value === null) unknown.push(unknownLabel);
+    else if (!ok) fails.push(failLabel);
+  };
+  if (!p.trust.includes(trustSourceOf(r))) fails.push(h.path === 'certified' ? `Certified by ${h.certifier}` : h.path === 'team' ? 'Checked by the Sufra team' : 'Only the restaurant’s word');
+  need(p.zabihaOnly, h.zabiha, h.zabiha === true, 'Not zabiha', 'Zabiha');
+  need(p.handSlaughterOnly, h.slaughter === null ? null : true, h.slaughter === 'hand', 'Machine-slaughtered', 'Slaughter method');
+  need(p.noPork, h.servesPork, h.servesPork === false, 'Serves pork', 'Pork');
+  need(p.noAlcohol, h.servesAlcohol, h.servesAlcohol === false, 'Serves alcohol', 'Alcohol');
+  need(p.noCrossContamination, h.crossContamination, h.crossContamination === false, 'Cross-contamination risk', 'Cross-contamination');
+  return { status: fails.length ? 'fails' : unknown.length ? 'unknown' : 'meets', fails, unknown };
+}
+
+/** Whether a place shows up for someone with this standard. */
+export function visibleFor(r: Restaurant, p: HalalPrefs) {
+  const c = checkPrefs(r, p);
+  return c.status === 'meets' || (c.status === 'unknown' && !p.strict);
+}
+
+/** "Zabiha, no pork, no cross-contamination · HMS, HFSAA" — a one-line summary. */
+export function prefsSummary(p: HalalPrefs) {
+  const reqs = [
+    p.zabihaOnly && 'zabiha',
+    p.handSlaughterOnly && 'hand-slaughtered',
+    p.noPork && 'no pork',
+    p.noAlcohol && 'no alcohol or wine',
+    p.noCrossContamination && 'no cross-contamination',
+  ].filter(Boolean) as string[];
+  const trust = p.trust.length === TRUST_OPTIONS.length ? 'any source' : TRUST_OPTIONS.filter((t) => p.trust.includes(t.key)).map((t) => t.label).join(', ');
+  const head = reqs.length ? reqs.join(', ') : 'Any halal';
+  return `${head[0].toUpperCase()}${head.slice(1)} · trusts ${trust}`;
 }
 
 /** Search by dish, cuisine or name. Nobody needs to type "halal". */

@@ -1,6 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { prefsSummary } from '@data/queries';
+import Link from 'next/link';
 import { useMemo } from 'react';
 
 import { useStore } from '@/lib/store';
@@ -72,6 +74,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
         ) : null}
 
         {isMe && <RecapBanner className="mt-4" />}
+        {isMe && <StandardCard />}
         {!isMe && (
           <Button kind={following ? 'secondary' : 'primary'} onClick={() => toggleFollow(userId)} className="mt-4 w-full">
             {following ? 'Following' : 'Follow'}
@@ -114,5 +117,21 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
         </div>
       )}
     </div>
+  );
+}
+
+function StandardCard() {
+  const { prefs } = useStore();
+  return (
+    <section className="mt-4 rounded-lg border border-line bg-card p-4">
+      <div className="flex items-center gap-2">
+        <Icon name="shield" size={18} className="text-maroon" />
+        <h2 className="flex-1 text-body font-semibold">Your halal standard</h2>
+        <Link href="/welcome/?edit=1" className="press rounded-md px-2 py-1 text-small font-semibold text-maroon hover:bg-maroon-tint">
+          Edit
+        </Link>
+      </div>
+      <p className="mt-1 text-small text-ink-soft">{prefs ? prefsSummary(prefs) : 'Not set yet. Places aren’t tailored to you.'}</p>
+    </section>
   );
 }
