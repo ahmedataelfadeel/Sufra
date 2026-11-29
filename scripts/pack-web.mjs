@@ -1,0 +1,38 @@
+// Packs the Expo web export (dist/) into one self-contained HTML file, so the app can be
+// opened from a single link on any phone: JS and fonts inline, no other requests.
+// Usage: EXPO_OFFLINE=1 npx expo export -p web && node scripts/pack-web.mjs [out.html]
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dist = 'dist';
+const out = process.argv[2] ?? 'dist-preview/index.html';
+const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+
+const scripts = [...html.matchAll(/<script src="([^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
+const js = scripts.map((src) => fs.readFileSync(path.join(dist, src)).toString('utf8').replace(/<\/script/gi, '<\\/script'));
+
+const FONTS = ['Fraunces_500Medium_Italic', 'Fraunces_600SemiBold', 'Fraunces_700Bold', 'Inter_400Regular', 'Inter_500Medium', 'Inter_600SemiBold', 'Inter_700Bold'];
+const findFont = (name) => {
+  const pkg = name.startsWith('Inter') ? 'inter' : 'fraunces';
+  const dir = path.join('node_modules/@expo-google-fonts', pkg, name.replace(/^[A-Za-z]+_/, ''));
+  return path.join(dir, `${name}.ttf`);
+};
+const fontCss = FONTS.map((f) => `@font-face{font-family:"${f}";src:url(data:font/ttf;base64,${fs.readFileSync(findFont(f)).toString('base64')}) format("truetype");font-display:block}`).join('\n');
+
+const head = `<meta name="theme-color" content="#FBF7F1" />
+<style>${fontCss}\nbody{background:#FBF7F1}</style>
+<script>
+window.__SUFRA_INLINE_FONTS = true;
+// Expo Router reads the page path. Hosted previews live under their own path, so start at "/".
+try { if (location.pathname !== '/') history.replaceState(null, '', '/'); } catch (e) {}
+</script>`;
+
+let page = html
+  .replace(/<link rel="icon"[^>]*\/>/, '')
+  .replace(/<script src="[^"]+"[^>]*><\/script>/g, '')
+  .replace('</head>', () => `${head}\n</head>`)
+  .replace('</body>', () => `${js.map((s) => `<script>${s}</script>`).join('\n')}\n</body>`);
+
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, page);
+console.log(`${out}: ${(page.length / 1024 / 1024).toFixed(2)} MB`);

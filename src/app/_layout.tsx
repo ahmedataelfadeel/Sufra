@@ -27,7 +27,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 }
 
 export default function RootLayout() {
-  const [loaded] = useFonts({
+  // The single-file web preview ships its fonts inline (scripts/pack-web.mjs) and sets this flag.
+  const inlineFonts = Platform.OS === 'web' && typeof window !== 'undefined' && (window as unknown as { __SUFRA_INLINE_FONTS?: boolean }).__SUFRA_INLINE_FONTS;
+  const [loaded, fontError] = useFonts(inlineFonts ? {} : {
     Fraunces_500Medium_Italic,
     Fraunces_600SemiBold,
     Fraunces_700Bold,
