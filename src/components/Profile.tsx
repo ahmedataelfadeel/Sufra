@@ -1,0 +1,130 @@
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useStore } from '../data/store';
+import { color, font, radius, space } from '../theme';
+import { FeedCard } from './FeedCard';
+import { Icon } from './Icon';
+import { PlaceRow } from './PlaceRow';
+import { Avatar, Button, Divider, T, Tap } from './ui';
+
+export function Profile({ userId, back }: { userId: string; back?: boolean }) {
+  const insets = useSafeAreaInsets();
+  const { user, ratings, follows, me, toggleFollow, restaurant, reset } = useStore();
+  const u = user(userId);
+  const isMe = userId === me.id;
+  const following = (follows[me.id] ?? []).includes(userId);
+
+  const theirs = useMemo(() => ratings.filter((r) => r.userId === userId), [ratings, userId]);
+  const ranked = [...theirs].sort((a, b) => b.score - a.score);
+  const recent = [...theirs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
+  const followers = Object.entries(follows).filter(([, xs]) => xs.includes(userId)).length;
+  const followingCount = (follows[userId] ?? []).length;
+
+  // Top cuisine, for a one-line "taste" summary.
+  const topCuisine = useMemo(() => {
+    const c = new Map<string, number>();
+    theirs.forEach((r) => {
+      const k = restaurant(r.restaurantId).cuisine;
+      c.set(k, (c.get(k) ?? 0) + 1);
+    });
+    return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  }, [theirs, restaurant]);
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: color.paper }} contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingBottom: space.xxxl }}>
+      {back && (
+        <Tap onPress={() => router.back()} style={{ paddingHorizontal: space.md, paddingVertical: space.sm, alignSelf: 'flex-start' }} accessibilityLabel="Back">
+          <Icon name="chevronLeft" size={26} />
+        </Tap>
+      )}
+
+      <View style={{ paddingHorizontal: space.lg, paddingTop: back ? 0 : space.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <Avatar user={u} size={72} />
+          <View style={{ flex: 1 }}>
+            <T v="title">{isMe ? u.name : u.name}</T>
+            <T v="small">
+              @{u.handle} · {u.school} {u.year ?? ''}
+            </T>
+          </View>
+        </View>
+        {u.bio ? (
+          <T v="body" style={{ marginTop: space.md }}>
+            {u.bio}
+          </T>
+        ) : null}
+
+        <View style={{ flexDirection: 'row', marginTop: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, backgroundColor: color.card }}>
+          {[
+            { n: new Set(theirs.map((r) => r.restaurantId)).size, l: 'Been' },
+            { n: followers, l: 'Followers' },
+            { n: followingCount, l: 'Following' },
+          ].map((s, i) => (
+            <View key={s.l} style={{ flex: 1, alignItems: 'center', paddingVertical: space.md, borderLeftWidth: i ? 1 : 0, borderLeftColor: color.line }}>
+              <T style={{ fontFamily: font.displayBold, fontSize: 22, color: color.ink }}>{s.n}</T>
+              <T v="caption">{s.l}</T>
+            </View>
+          ))}
+        </View>
+
+        {topCuisine ? (
+          <T v="small" style={{ marginTop: space.md }}>
+            Eats the most <T v="smallStrong">{topCuisine}</T>
+          </T>
+        ) : null}
+
+        {!isMe && (
+          <Button
+            label={following ? 'Following' : 'Follow'}
+            kind={following ? 'secondary' : 'primary'}
+            onPress={() => toggleFollow(userId)}
+            style={{ marginTop: space.lg }}
+          />
+        )}
+      </View>
+
+      {ranked.length > 0 && (
+        <View style={{ marginTop: space.xl }}>
+          <T v="eyebrow" style={{ paddingHorizontal: space.lg, marginBottom: space.xs }}>
+            {isMe ? 'Your top spots' : `${u.name.split(' ')[0]}’s top spots`}
+          </T>
+          {ranked.slice(0, 5).map((r, i) => (
+            <View key={r.id}>
+              {i > 0 && <Divider inset={space.lg + 22 + space.md} />}
+              <PlaceRow place={restaurant(r.restaurantId)} rank={i + 1} score={r.score} showFriends={false} />
+            </View>
+          ))}
+        </View>
+      )}
+
+      {recent.length > 0 && (
+        <View style={{ marginTop: space.xl }}>
+          <T v="eyebrow" style={{ paddingHorizontal: space.lg }}>
+            Recent
+          </T>
+          {recent.map((r, i) => (
+            <View key={r.id}>
+              {i > 0 && <Divider inset={space.lg + 36 + space.md} />}
+              <FeedCard rating={r} />
+            </View>
+          ))}
+        </View>
+      )}
+
+      {isMe && (
+        <View style={{ paddingHorizontal: space.lg, marginTop: space.xxl, gap: space.sm }}>
+          <Divider />
+          <T v="caption" style={{ marginTop: space.md }}>
+            Restaurants, certifiers and reviews in this build are sample data for the MTC demo.
+          </T>
+          <T v="caption" style={{ color: color.maroon, fontFamily: font.semibold }} onPress={reset}>
+            Reset demo data
+          </T>
+        </View>
+      )}
+    </ScrollView>
+  );
+}

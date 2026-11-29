@@ -1,0 +1,57 @@
+import { router } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon, type IconName } from '../../components/Icon';
+import { T, Tap } from '../../components/ui';
+import { color, space } from '../../theme';
+
+const items: { name: string; label: string; icon: IconName }[] = [
+  { name: 'index', label: 'Feed', icon: 'feed' },
+  { name: 'explore', label: 'Explore', icon: 'search' },
+  { name: 'lists', label: 'Lists', icon: 'lists' },
+  { name: 'me', label: 'You', icon: 'person' },
+];
+
+export default function TabsLayout() {
+  return (
+    <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.paper } }} tabBar={(props) => <TabBar {...props} />}>
+      {items.map((i) => (
+        <Tabs.Screen key={i.name} name={i.name} />
+      ))}
+    </Tabs>
+  );
+}
+
+// Four destinations plus a "rate" action in the middle. The action is a
+// button, not a tab, because it opens a sheet rather than a place.
+function TabBar({ state, navigateToTab }: { state: { index: number; routes: { name: string; key: string }[] }; navigateToTab: (routeKey: string) => void }) {
+  const insets = useSafeAreaInsets();
+  const current = state.routes[state.index]?.name;
+  const tab = (i: (typeof items)[number]) => {
+    const on = current === i.name;
+    return (
+      <Tap key={i.name} haptic onPress={() => {
+          const route = state.routes.find((r) => r.name === i.name);
+          if (route) navigateToTab(route.key);
+        }} style={{ flex: 1, alignItems: 'center', paddingTop: 10 }} accessibilityLabel={i.label}>
+        <Icon name={i.icon} size={23} color={on ? color.maroon : color.muted} strokeWidth={on ? 2 : 1.75} />
+        <T v="caption" style={{ marginTop: 3, fontSize: 11, color: on ? color.maroon : color.muted }}>
+          {i.label}
+        </T>
+      </Tap>
+    );
+  };
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: color.paper, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: Math.max(insets.bottom, space.sm) }}>
+      {items.slice(0, 2).map(tab)}
+      <View style={{ flex: 1, alignItems: 'center', paddingTop: 6 }}>
+        <Tap haptic onPress={() => router.push('/rate')} accessibilityLabel="Rate a place" style={{ width: 46, height: 40, borderRadius: 12, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="plus" size={22} color={color.white} strokeWidth={2.2} />
+        </Tap>
+      </View>
+      {items.slice(2).map(tab)}
+    </View>
+  );
+}

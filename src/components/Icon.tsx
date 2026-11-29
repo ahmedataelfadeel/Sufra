@@ -1,0 +1,111 @@
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import { color } from '../theme';
+
+// A small, consistent icon set drawn for Sufra: 24px grid, 1.75 stroke,
+// rounded joins. Kept in one file so the whole set can be tuned together.
+
+export type IconName =
+  | 'feed' | 'search' | 'plus' | 'lists' | 'person' | 'heart' | 'heartFill' | 'comment'
+  | 'bookmark' | 'bookmarkFill' | 'check' | 'x' | 'pin' | 'chevronRight' | 'chevronLeft'
+  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star';
+
+type Props = { name: IconName; size?: number; color?: string; strokeWidth?: number };
+
+export function Icon({ name, size = 22, color: c = color.ink, strokeWidth = 1.75 }: Props) {
+  const p = { stroke: c, strokeWidth, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {render(name, p, c)}
+    </Svg>
+  );
+}
+
+function render(name: IconName, p: object, c: string) {
+  switch (name) {
+    case 'feed':
+      // a table spread seen from above: plate + two dishes
+      return (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...p} />
+          <Circle cx={12} cy={12} r={4} {...p} />
+        </>
+      );
+    case 'search':
+      return (
+        <>
+          <Circle cx={10.5} cy={10.5} r={6.5} {...p} />
+          <Path d="M15.5 15.5L20 20" {...p} />
+        </>
+      );
+    case 'plus':
+      return <Path d="M12 5v14M5 12h14" {...p} />;
+    case 'lists':
+      return <Path d="M8 6.5h12M8 12h12M8 17.5h8M4 6.5h.01M4 12h.01M4 17.5h.01" {...p} />;
+    case 'person':
+      return (
+        <>
+          <Circle cx={12} cy={8.5} r={4} {...p} />
+          <Path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" {...p} />
+        </>
+      );
+    case 'heart':
+      return <Path d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z" {...p} />;
+    case 'heartFill':
+      return <Path d="M12 19.5s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z" {...p} fill={c} />;
+    case 'comment':
+      return <Path d="M5 18.5V7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-4 2.5z" {...p} />;
+    case 'bookmark':
+      return <Path d="M7 4.5h10v15l-5-3.5-5 3.5z" {...p} />;
+    case 'bookmarkFill':
+      return <Path d="M7 4.5h10v15l-5-3.5-5 3.5z" {...p} fill={c} />;
+    case 'check':
+      return <Path d="M5 12.5l4.5 4.5L19 7.5" {...p} />;
+    case 'x':
+    case 'close':
+      return <Path d="M6.5 6.5l11 11M17.5 6.5l-11 11" {...p} />;
+    case 'pin':
+      return (
+        <>
+          <Path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" {...p} />
+          <Circle cx={12} cy={10} r={2.2} {...p} />
+        </>
+      );
+    case 'chevronRight':
+      return <Path d="M9.5 5.5L16 12l-6.5 6.5" {...p} />;
+    case 'chevronLeft':
+      return <Path d="M14.5 5.5L8 12l6.5 6.5" {...p} />;
+    case 'map':
+      return <Path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM9 4.5v13M15 6.5v13" {...p} />;
+    case 'list':
+      return <Path d="M4 7h16M4 12h16M4 17h16" {...p} />;
+    case 'camera':
+      return (
+        <>
+          <Path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" {...p} />
+          <Circle cx={12} cy={12.5} r={3.3} {...p} />
+        </>
+      );
+    case 'seal':
+      // certification rosette
+      return (
+        <>
+          <Path d="M12 3l2 1.6 2.5-.3.9 2.4 2.3 1.1-.4 2.5L20.5 12l-1.2 1.7.4 2.5-2.3 1.1-.9 2.4-2.5-.3L12 21l-2-1.6-2.5.3-.9-2.4-2.3-1.1.4-2.5L3.5 12l1.2-1.7-.4-2.5 2.3-1.1.9-2.4 2.5.3z" {...p} />
+          <Path d="M8.8 12.2l2.2 2.2 4.2-4.4" {...p} />
+        </>
+      );
+    case 'shield':
+      return (
+        <>
+          <Path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" {...p} />
+          <Path d="M9 12l2 2 4-4" {...p} />
+        </>
+      );
+    case 'send':
+      return <Path d="M4.5 12L19.5 5l-4 14-3.5-5.5zM12 13.5l7.5-8.5" {...p} />;
+    case 'trophy':
+      return <Path d="M8 4.5h8v4a4 4 0 0 1-8 0zM8 6.5H5a3 3 0 0 0 3 3.5M16 6.5h3a3 3 0 0 1-3 3.5M12 12.5v3.5M8.5 19.5h7M10 16h4l.5 3.5h-5z" {...p} />;
+    case 'star':
+      return <Path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" {...p} />;
+  }
+}
