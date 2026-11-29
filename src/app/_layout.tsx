@@ -1,15 +1,12 @@
 import {
-  Fraunces_500Medium_Italic,
-  Fraunces_600SemiBold,
-  Fraunces_700Bold,
-} from "@expo-google-fonts/fraunces";
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_600SemiBold,
+  HankenGrotesk_700Bold,
+  HankenGrotesk_800ExtraBold,
   useFonts,
-} from "@expo-google-fonts/inter";
+} from "@expo-google-fonts/hanken-grotesk";
+import { ReemKufi_600SemiBold } from "@expo-google-fonts/reem-kufi";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { Platform, View, useWindowDimensions } from "react-native";
@@ -30,13 +27,12 @@ export default function RootLayout() {
   // The single-file web preview ships its fonts inline (scripts/pack-web.mjs) and sets this flag.
   const inlineFonts = Platform.OS === 'web' && typeof window !== 'undefined' && (window as unknown as { __SUFRA_INLINE_FONTS?: boolean }).__SUFRA_INLINE_FONTS;
   const [loaded, fontError] = useFonts(inlineFonts ? {} : {
-    Fraunces_500Medium_Italic,
-    Fraunces_600SemiBold,
-    Fraunces_700Bold,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
+    HankenGrotesk_800ExtraBold,
+    ReemKufi_600SemiBold,
   });
 
   const { width } = useWindowDimensions();
@@ -75,6 +71,7 @@ export default function RootLayout() {
               <Stack.Screen name="post/[id]" />
               <Stack.Screen name="welcome" options={{ animation: "fade" }} />
               <Stack.Screen name="order" />
+              <Stack.Screen name="friends" />
               <Stack.Screen name="rate" options={{ presentation: "modal" }} />
               <Stack.Screen name="recap" options={{ presentation: "fullScreenModal", animation: "fade" }} />
             </Stack>

@@ -5,7 +5,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { CAMPUS, useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
 import { useAppWidth } from '../layout';
-import { color, scoreTone } from '../theme';
+import { color, scoreTier, scoreTone } from '../theme';
 import { T, Tap } from './ui';
 
 // react-native-maps has no web build. On web we draw a schematic map so the
@@ -38,7 +38,7 @@ export function PlacesMap({ places, center = CAMPUS }: { places: Restaurant[]; c
       {inView.map((p) => {
         const st = stats(p.id);
         const s = st.avg;
-        const solid = st.count > 0 && scoreTone(s).bg === color.maroon;
+        const solid = st.count > 0 && scoreTier(s) === 'great';
         return (
           <Tap key={p.id} onPress={() => router.push(`/restaurant/${p.id}`)} style={{ position: 'absolute', left: x(p.lng) - 18, top: y(p.lat) - 30 }}>
             <View style={{ alignItems: 'center' }}>

@@ -11,16 +11,16 @@ const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
 const js = scripts.map((src) => fs.readFileSync(path.join(dist, src)).toString('utf8').replace(/<\/script/gi, '<\\/script'));
 
-const FONTS = ['Fraunces_500Medium_Italic', 'Fraunces_600SemiBold', 'Fraunces_700Bold', 'Inter_400Regular', 'Inter_500Medium', 'Inter_600SemiBold', 'Inter_700Bold'];
+const FONTS = ['HankenGrotesk_400Regular', 'HankenGrotesk_500Medium', 'HankenGrotesk_600SemiBold', 'HankenGrotesk_700Bold', 'HankenGrotesk_800ExtraBold', 'ReemKufi_600SemiBold'];
 const findFont = (name) => {
-  const pkg = name.startsWith('Inter') ? 'inter' : 'fraunces';
+  const pkg = name.startsWith('Reem') ? 'reem-kufi' : 'hanken-grotesk';
   const dir = path.join('node_modules/@expo-google-fonts', pkg, name.replace(/^[A-Za-z]+_/, ''));
   return path.join(dir, `${name}.ttf`);
 };
 const fontCss = FONTS.map((f) => `@font-face{font-family:"${f}";src:url(data:font/ttf;base64,${fs.readFileSync(findFont(f)).toString('base64')}) format("truetype");font-display:block}`).join('\n');
 
-const head = `<meta name="theme-color" content="#FBF7F1" />
-<style>${fontCss}\nbody{background:#FBF7F1}</style>
+const head = `<meta name="theme-color" content="#FFFFFF" />
+<style>${fontCss}\nbody{background:#FFFFFF}</style>
 <script>
 window.__SUFRA_INLINE_FONTS = true;
 // Expo Router reads the page path. Hosted previews live under their own path, so start at "/".

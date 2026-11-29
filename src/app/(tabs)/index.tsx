@@ -4,89 +4,85 @@ import { FlatList, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FeedCard } from '../../components/FeedCard';
+import { Icon } from '../../components/Icon';
 import { RecapBanner } from '../../components/RecapBanner';
+import { AvatarStack, Photo, Score, Segmented, T, Tap } from '../../components/ui';
+import { Wordmark } from '../../components/Wordmark';
 import { recapSeason } from '../../data/recap';
-import { PlateArt } from '../../components/PlateArt';
-import { AvatarStack, Divider, Score, Segmented, T, Tap } from '../../components/ui';
 import { useStore } from '../../data/store';
-import { color, font, radius, space } from '../../theme';
+import { useBuzzing } from '../../data/useBuzzing';
+import { color, font, space } from '../../theme';
 
 type Scope = 'friends' | 'everyone';
+const PAD = 20;
 
 export default function Feed() {
   const insets = useSafeAreaInsets();
-  const { ratings, isFriend, me, restaurant, user } = useStore();
+  const { ratings, isFriend, me } = useStore();
   const [scope, setScope] = useState<Scope>('friends');
+  const [bell, setBell] = useState(false);
+  const buzzing = useBuzzing();
 
   const items = useMemo(() => {
     const list = scope === 'friends' ? ratings.filter((r) => isFriend(r.userId) || r.userId === me.id) : ratings;
     return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [ratings, scope, isFriend, me.id]);
 
-  // "3 friends rated Sunset Fried Chicken": places several friends hit this week.
-  const buzzing = useMemo(() => {
-    const weekAgo = Date.now() - 7 * 864e5;
-    const by = new Map<string, { ids: Set<string>; sum: number; n: number }>();
-    for (const r of ratings) {
-      if (!isFriend(r.userId) || new Date(r.createdAt).getTime() < weekAgo) continue;
-      const e = by.get(r.restaurantId) ?? { ids: new Set(), sum: 0, n: 0 };
-      e.ids.add(r.userId);
-      e.sum += r.score;
-      e.n++;
-      by.set(r.restaurantId, e);
-    }
-    return [...by.entries()]
-      .map(([id, e]) => ({ place: restaurant(id), friends: [...e.ids].map(user), avg: e.sum / e.n }))
-      .sort((a, b) => b.friends.length - a.friends.length || b.avg - a.avg)
-      .slice(0, 6);
-  }, [ratings, isFriend, restaurant, user]);
-
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <FlatList
         data={items}
         keyExtractor={(r) => r.id}
-        renderItem={({ item, index }) => <FeedCard rating={item} showArt={index % 3 === 0} />}
-        ItemSeparatorComponent={() => <Divider inset={space.lg + 36 + space.md} />}
+        renderItem={({ item }) => <FeedCard rating={item} />}
+        ItemSeparatorComponent={() => <View style={{ height: 1, marginHorizontal: PAD, backgroundColor: color.line }} />}
         contentContainerStyle={{ paddingBottom: space.xxxl }}
         ListHeaderComponent={
-          <View style={{ paddingTop: insets.top + space.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingHorizontal: space.lg, gap: space.sm }}>
-              <T style={{ fontFamily: font.displayBold, fontSize: 32, letterSpacing: -0.8, color: color.maroon }}>Sufra</T>
-              <T style={{ fontSize: 18, color: color.ochre }}>سفرة</T>
+          <View style={{ paddingTop: insets.top + space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, height: 52, zIndex: 2 }}>
+              <Wordmark />
+              <View style={{ flex: 1 }} />
+              <Tap onPress={() => setBell((v) => !v)} accessibilityLabel="Notifications" style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center', borderRadius: 22 }}>
+                <Icon name="bell" size={22} color={color.ink} />
+              </Tap>
+              {bell && (
+                <View style={{ position: 'absolute', top: 50, right: PAD, width: 224, padding: space.md, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.white }}>
+                  <T v="small">You’re all caught up. Likes and comments on your posts will show here.</T>
+                </View>
+              )}
             </View>
 
-            {recapSeason() && <RecapBanner style={{ marginHorizontal: space.lg, marginTop: space.lg }} />}
+            {recapSeason() && <RecapBanner style={{ marginHorizontal: PAD, marginTop: space.sm }} />}
 
             {scope === 'friends' && buzzing.length > 0 && (
-              <View style={{ marginTop: space.lg }}>
-                <T v="eyebrow" style={{ paddingHorizontal: space.lg, marginBottom: space.sm }}>
-                  Your friends this week
-                </T>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md }}>
-                  {buzzing.map(({ place, friends, avg }) => (
-                    <Tap key={place.id} onPress={() => router.push(`/restaurant/${place.id}`)}>
-                      <View style={{ width: 196, backgroundColor: color.card, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, overflow: 'hidden' }}>
-                        <PlateArt place={place} width={196} height={92} />
-                        <View style={{ padding: space.md }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                            <View style={{ flex: 1 }}>
-                              <T v="bodyStrong" numberOfLines={1}>
-                                {place.name}
-                              </T>
-                              <T v="caption" numberOfLines={1}>
-                                {place.cuisine}
-                              </T>
-                            </View>
-                            <Score value={avg} size="sm" />
-                          </View>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: space.sm }}>
-                            <AvatarStack users={friends} size={18} />
-                            <T v="caption" numberOfLines={1} style={{ flex: 1 }}>
-                              {friends.length === 1 ? `${friends[0].name.split(' ')[0]} went` : `${friends.length} friends went`}
-                            </T>
-                          </View>
+              <View style={{ marginTop: PAD }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD }}>
+                  <T v="title" style={{ flex: 1 }}>
+                    Where friends ate this week
+                  </T>
+                  <Tap onPress={() => router.push('/friends')} style={{ height: 44, paddingHorizontal: 8, marginRight: -8, justifyContent: 'center' }}>
+                    <T style={{ fontFamily: font.semibold, fontSize: 15, color: color.maroon }}>See all</T>
+                  </Tap>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={196 + 12} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: PAD, gap: 12, paddingTop: 4 }}>
+                  {buzzing.map(({ place, friends, avg, photo }) => (
+                    <Tap key={place.id} onPress={() => router.push(`/restaurant/${place.id}`)} style={{ width: 196 }}>
+                      <View>
+                        <Photo uri={photo} width={196} height={132} alt={`Food at ${place.name}`} />
+                        <View style={{ position: 'absolute', top: 8, right: 8 }}>
+                          <Score value={avg} size="sm" />
                         </View>
+                      </View>
+                      <T numberOfLines={1} style={{ marginTop: 8, fontFamily: font.bold, fontSize: 15, lineHeight: 20 }}>
+                        {place.name}
+                      </T>
+                      <T numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: color.inkSoft }}>
+                        {place.cuisine} · {place.neighborhood}
+                      </T>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                        <AvatarStack users={friends} size={20} />
+                        <T style={{ fontSize: 13, color: color.inkSoft }}>
+                          {friends.length} {friends.length === 1 ? 'friend' : 'friends'}
+                        </T>
                       </View>
                     </Tap>
                   ))}
@@ -94,7 +90,7 @@ export default function Feed() {
               </View>
             )}
 
-            <View style={{ paddingHorizontal: space.lg, marginTop: space.lg, borderBottomWidth: 1, borderBottomColor: color.line }}>
+            <View style={{ paddingHorizontal: PAD, marginTop: PAD, borderBottomWidth: 1, borderBottomColor: color.line }}>
               <Segmented
                 value={scope}
                 onChange={setScope}

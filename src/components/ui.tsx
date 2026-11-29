@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState, type ReactNode } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -5,6 +6,7 @@ import { Platform, Pressable, Text as RNText, StyleSheet, View, type StyleProp, 
 
 import { color, font, radius, scoreTone, space } from '../theme';
 import type { User } from '../data/types';
+import { Icon } from './Icon';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 import { CSS_EASE_OUT, duration, PRESS_SCALE } from '../motion';
@@ -14,16 +16,16 @@ import { CSS_EASE_OUT, duration, PRESS_SCALE } from '../motion';
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'small' | 'smallStrong' | 'caption' | 'eyebrow' | 'quote';
 
 const variants: Record<Variant, TextStyle> = {
-  display: { fontFamily: font.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.6, color: color.ink },
-  title: { fontFamily: font.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.3, color: color.ink },
+  display: { fontFamily: font.extrabold, fontSize: 30, lineHeight: 34, letterSpacing: -0.8, color: color.ink },
+  title: { fontFamily: font.bold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: color.ink }, // section titles
   heading: { fontFamily: font.semibold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2, color: color.ink },
   body: { fontFamily: font.body, fontSize: 16, lineHeight: 24, color: color.ink },
   bodyStrong: { fontFamily: font.semibold, fontSize: 16, lineHeight: 24, color: color.ink },
   small: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.inkSoft },
   smallStrong: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: color.ink },
   caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 16, color: color.muted },
-  eyebrow: { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, textTransform: 'uppercase', color: color.muted },
-  quote: { fontFamily: font.displayItalic, fontSize: 18, lineHeight: 24, color: color.ink },
+  eyebrow: { fontFamily: font.semibold, fontSize: 13, lineHeight: 18, color: color.muted }, // sentence case, no tracking
+  quote: { fontFamily: font.body, fontSize: 15, lineHeight: 22, color: color.ink },
 };
 
 export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
@@ -82,10 +84,10 @@ export function Tap({
 
 // ── Score badge: the number is the hero, like a grade on a paper ───────────
 
-export function Score({ value, size = 'md', label }: { value: number; size?: 'sm' | 'md' | 'lg'; label?: string }) {
-  const tone = scoreTone(value);
-  const d = size === 'lg' ? 64 : size === 'md' ? 42 : 34;
-  const fs = size === 'lg' ? 24 : size === 'md' ? 16 : 13.5;
+export function Score({ value, size = 'md', label, solid }: { value: number; size?: 'sm' | 'md' | 'lg'; label?: string; solid?: boolean }) {
+  const tone = scoreTone(value, solid);
+  const d = size === 'lg' ? 64 : size === 'md' ? 44 : 34;
+  const fs = size === 'lg' ? 24 : size === 'md' ? 15 : 13;
   return (
     <View style={{ alignItems: 'center' }}>
       <View
@@ -94,13 +96,13 @@ export function Score({ value, size = 'md', label }: { value: number; size?: 'sm
           height: d,
           borderRadius: d / 2,
           backgroundColor: tone.bg,
-          borderWidth: tone.bg === tone.ring ? 0 : 1.25,
+          borderWidth: 2,
           borderColor: tone.ring,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <RNText style={{ fontFamily: font.displayBold, fontSize: fs, color: tone.fg, letterSpacing: -0.3, fontVariant: ['tabular-nums'] }}>
+        <RNText style={{ fontFamily: font.bold, fontSize: fs, color: tone.fg, letterSpacing: -0.3, fontVariant: ['tabular-nums'] }}>
           {value.toFixed(1)}
         </RNText>
       </View>
@@ -150,15 +152,11 @@ export function AvatarStack({ users, size = 22 }: { users: User[]; size?: number
 // ── Tags ───────────────────────────────────────────────────────────────────
 
 export function Tag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'maroon' | 'olive' | 'ochre' }) {
-  const t = {
-    neutral: { bg: color.sunken, fg: color.inkSoft },
-    maroon: { bg: color.maroonTint, fg: color.maroonDeep },
-    olive: { bg: color.oliveTint, fg: color.olive },
-    ochre: { bg: color.ochreTint, fg: '#7A5716' },
-  }[tone];
+  // Neutral chips; only warnings keep a colour, in the text.
+  const fg = { neutral: color.inkSoft, maroon: color.inkSoft, olive: color.greatInk, ochre: color.fineInk }[tone];
   return (
-    <View style={{ backgroundColor: t.bg, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm }}>
-      <RNText style={{ fontFamily: font.medium, fontSize: 12, color: t.fg }}>{children}</RNText>
+    <View style={{ backgroundColor: color.sunken, height: 28, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.pill }}>
+      <RNText style={{ fontFamily: font.medium, fontSize: 13, color: fg }}>{children}</RNText>
     </View>
   );
 }
@@ -190,13 +188,13 @@ export function Segmented<K extends string>({
   onChange: (k: K) => void;
 }) {
   return (
-    <View style={{ flexDirection: 'row', gap: space.xl }}>
+    <View style={{ flexDirection: 'row', gap: space.xxl }}>
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Tap key={o.key} onPress={() => onChange(o.key)} haptic>
-            <View style={{ paddingVertical: space.sm, borderBottomWidth: 2, borderBottomColor: on ? color.maroon : 'transparent' }}>
-              <RNText style={{ fontFamily: on ? font.semibold : font.medium, fontSize: 16, color: on ? color.ink : color.muted }}>{o.label}</RNText>
+          <Tap key={o.key} onPress={() => onChange(o.key)} haptic accessibilityLabel={o.label}>
+            <View style={{ height: 44, justifyContent: 'center', marginBottom: -1, borderBottomWidth: 2, borderBottomColor: on ? color.ink : 'transparent' }}>
+              <RNText style={{ fontFamily: on ? font.bold : font.medium, fontSize: 15, color: on ? color.ink : color.inkSoft }}>{o.label}</RNText>
             </View>
           </Tap>
         );
@@ -289,5 +287,16 @@ export function Reveal({ trigger, children, fromScale = 0.92, fade = true, ms = 
     <Animated.View key={String(trigger)} style={anim}>
       {children}
     </Animated.View>
+  );
+}
+
+// ── Photo: a user photo, or a plain empty slot with a small camera ─────────
+
+export function Photo({ uri, width, height, alt }: { uri?: string; width: number | `${number}%`; height: number; alt: string }) {
+  if (uri) return <Image source={{ uri }} accessibilityLabel={alt} style={{ width, height, borderRadius: radius.lg, backgroundColor: color.photo }} contentFit="cover" />;
+  return (
+    <View accessibilityLabel={`No photo yet: ${alt}`} style={{ width, height, borderRadius: radius.lg, backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="camera" size={20} color={color.faint} />
+    </View>
   );
 }

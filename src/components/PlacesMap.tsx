@@ -5,7 +5,7 @@ import MapView, { Marker, type Region } from 'react-native-maps';
 
 import { useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
-import { color, font, radius, scoreTone, space } from '../theme';
+import { color, font, radius, scoreTier, scoreTone, space } from '../theme';
 
 // With ~600 places nationwide, drawing every custom marker makes the map
 // crawl. We only draw what's inside the visible region, capped, and say so.
@@ -34,7 +34,7 @@ export function PlacesMap({ places, center }: { places: Restaurant[]; center: { 
       >
         {visible.pins.map((p) => {
           const st = stats(p.id);
-          const solid = st.count > 0 && scoreTone(st.avg).bg === color.maroon;
+          const solid = st.count > 0 && scoreTier(st.avg) === 'great';
           return (
             <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} title={p.name} description={p.cuisine} onCalloutPress={() => router.push(`/restaurant/${p.id}`)} tracksViewChanges={false}>
               {st.count > 0 ? (

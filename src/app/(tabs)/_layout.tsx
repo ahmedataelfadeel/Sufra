@@ -6,10 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/Icon';
 import { T, Tap } from '../../components/ui';
 import { useStore } from '../../data/store';
-import { color, space } from '../../theme';
+import { color, font, space } from '../../theme';
 
 const items: { name: string; label: string; icon: IconName }[] = [
-  { name: 'index', label: 'Feed', icon: 'feed' },
+  { name: 'index', label: 'Feed', icon: 'home' },
   { name: 'explore', label: 'Explore', icon: 'search' },
   { name: 'lists', label: 'Lists', icon: 'lists' },
   { name: 'me', label: 'You', icon: 'person' },
@@ -40,18 +40,18 @@ function TabBar({ state, navigateToTab }: { state: { index: number; routes: { na
           const route = state.routes.find((r) => r.name === i.name);
           if (route) navigateToTab(route.key);
         }} style={{ flex: 1, alignItems: 'center', paddingTop: 12 }} accessibilityLabel={i.label}>
-        <Icon name={i.icon} size={23} color={on ? color.maroon : color.muted} strokeWidth={on ? 2 : 1.75} />
-        <T v="caption" style={{ marginTop: 4, fontSize: 12, color: on ? color.maroon : color.muted }}>
+        <Icon name={i.icon} size={24} color={on ? color.ink : color.inkSoft} strokeWidth={on ? 2.1 : 1.75} />
+        <T v="caption" style={{ marginTop: 4, fontSize: 11, lineHeight: 14, fontFamily: on ? font.bold : font.medium, color: on ? color.ink : color.inkSoft }}>
           {i.label}
         </T>
       </Tap>
     );
   };
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: color.paper, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: Math.max(insets.bottom, space.sm) }}>
+    <View style={{ flexDirection: 'row', backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: Math.max(insets.bottom, space.sm) }}>
       {items.slice(0, 2).map(tab)}
       <View style={{ flex: 1, alignItems: 'center', paddingTop: 8 }}>
-        <Tap haptic onPress={() => router.push('/rate')} accessibilityLabel="Rate a place" style={{ width: 46, height: 40, borderRadius: 12, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
+        <Tap haptic onPress={() => router.push('/rate')} accessibilityLabel="Rate a place" style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="plus" size={22} color={color.white} strokeWidth={2.2} />
         </Tap>
       </View>
