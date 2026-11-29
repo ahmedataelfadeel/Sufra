@@ -64,7 +64,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
             { n: followingCount, l: 'Following' },
           ].map((s, i) => (
             <View key={s.l} style={{ flex: 1, alignItems: 'center', paddingVertical: space.md, borderLeftWidth: i ? 1 : 0, borderLeftColor: color.line }}>
-              <T style={{ fontFamily: font.displayBold, fontSize: 22, color: color.ink }}>{s.n}</T>
+              <T style={{ fontFamily: font.displayBold, fontSize: 24, color: color.ink }}>{s.n}</T>
               <T v="caption">{s.l}</T>
             </View>
           ))}

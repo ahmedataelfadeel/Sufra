@@ -30,7 +30,7 @@ export default function PostScreen() {
         <Tap onPress={() => router.back()} accessibilityLabel="Back">
           <Icon name="chevronLeft" size={26} />
         </Tap>
-        <T v="heading" style={{ flex: 1, textAlign: 'center', marginRight: 26 }}>
+        <T v="heading" style={{ flex: 1, textAlign: 'center', marginRight: 24 }}>
           Post
         </T>
       </View>
@@ -52,7 +52,7 @@ export default function PostScreen() {
                   {'  '}
                   <T v="caption">{timeAgo(c.createdAt)}</T>
                 </T>
-                <T v="body" style={{ marginTop: 1 }}>
+                <T v="body" style={{ marginTop: 4 }}>
                   {c.body}
                 </T>
               </View>
@@ -66,10 +66,10 @@ export default function PostScreen() {
           value={draft}
           onChangeText={setDraft}
           placeholder="Add a comment"
-          placeholderTextColor={color.faint}
+          placeholderTextColor={color.muted}
           onSubmitEditing={send}
           returnKeyType="send"
-          style={{ flex: 1, height: 40, borderRadius: radius.pill, backgroundColor: color.sunken, paddingHorizontal: space.md, fontFamily: font.body, fontSize: 15, color: color.ink, outlineWidth: 0 }}
+          style={{ flex: 1, height: 40, borderRadius: radius.pill, backgroundColor: color.sunken, paddingHorizontal: space.md, fontFamily: font.body, fontSize: 16, color: color.ink, outlineWidth: 0 }}
         />
         <Tap onPress={send} accessibilityLabel="Send">
           <Icon name="send" size={22} color={draft.trim() ? color.maroon : color.faint} />

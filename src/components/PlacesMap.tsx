@@ -39,7 +39,7 @@ export function PlacesMap({ places, center }: { places: Restaurant[]; center: { 
             <Marker key={p.id} coordinate={{ latitude: p.lat, longitude: p.lng }} title={p.name} description={p.cuisine} onCalloutPress={() => router.push(`/restaurant/${p.id}`)} tracksViewChanges={false}>
               {st.count > 0 ? (
                 <View style={{ alignItems: 'center' }}>
-                  <View style={{ paddingHorizontal: 7, height: 24, borderRadius: 12, backgroundColor: solid ? color.maroon : color.card, borderWidth: 1.5, borderColor: color.maroon, justifyContent: 'center' }}>
+                  <View style={{ paddingHorizontal: 8, height: 24, borderRadius: 12, backgroundColor: solid ? color.maroon : color.card, borderWidth: 1.5, borderColor: color.maroon, justifyContent: 'center' }}>
                     <Text style={{ fontFamily: font.bold, fontSize: 12, color: solid ? color.white : color.maroon }}>{st.avg.toFixed(1)}</Text>
                   </View>
                   <View style={{ width: 2, height: 6, backgroundColor: color.maroon }} />
@@ -52,7 +52,7 @@ export function PlacesMap({ places, center }: { places: Restaurant[]; center: { 
         })}
       </MapView>
       {visible.total > MAX_PINS && (
-        <View style={{ position: 'absolute', top: space.md, alignSelf: 'center', backgroundColor: color.ink, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill }}>
+        <View style={{ position: 'absolute', top: space.md, alignSelf: 'center', backgroundColor: color.ink, paddingHorizontal: space.md, paddingVertical: 8, borderRadius: radius.pill }}>
           <Text style={{ fontFamily: font.medium, fontSize: 12, color: color.paper }}>
             Showing {MAX_PINS} of {visible.total} here. Zoom in for more.
           </Text>

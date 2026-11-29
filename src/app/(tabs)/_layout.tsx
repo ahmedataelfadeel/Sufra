@@ -35,9 +35,9 @@ function TabBar({ state, navigateToTab }: { state: { index: number; routes: { na
       <Tap key={i.name} haptic onPress={() => {
           const route = state.routes.find((r) => r.name === i.name);
           if (route) navigateToTab(route.key);
-        }} style={{ flex: 1, alignItems: 'center', paddingTop: 10 }} accessibilityLabel={i.label}>
+        }} style={{ flex: 1, alignItems: 'center', paddingTop: 12 }} accessibilityLabel={i.label}>
         <Icon name={i.icon} size={23} color={on ? color.maroon : color.muted} strokeWidth={on ? 2 : 1.75} />
-        <T v="caption" style={{ marginTop: 3, fontSize: 11, color: on ? color.maroon : color.muted }}>
+        <T v="caption" style={{ marginTop: 4, fontSize: 12, color: on ? color.maroon : color.muted }}>
           {i.label}
         </T>
       </Tap>
@@ -46,7 +46,7 @@ function TabBar({ state, navigateToTab }: { state: { index: number; routes: { na
   return (
     <View style={{ flexDirection: 'row', backgroundColor: color.paper, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: Math.max(insets.bottom, space.sm) }}>
       {items.slice(0, 2).map(tab)}
-      <View style={{ flex: 1, alignItems: 'center', paddingTop: 6 }}>
+      <View style={{ flex: 1, alignItems: 'center', paddingTop: 8 }}>
         <Tap haptic onPress={() => router.push('/rate')} accessibilityLabel="Rate a place" style={{ width: 46, height: 40, borderRadius: 12, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="plus" size={22} color={color.white} strokeWidth={2.2} />
         </Tap>

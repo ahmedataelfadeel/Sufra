@@ -30,14 +30,14 @@ export function PlaceRow({
 
   return (
     <Tap onPress={() => router.push(`/restaurant/${place.id}`)}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: 14, gap: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: 16, gap: space.md }}>
         {rank != null && (
           <T
             style={{
-              width: 22,
+              width: 24,
               fontFamily: font.display,
-              fontSize: 17,
-              color: rank <= 3 ? color.maroon : color.faint,
+              fontSize: 18,
+              color: rank <= 3 ? color.maroon : color.muted,
               textAlign: 'center',
               fontVariant: ['tabular-nums'],
             }}
@@ -49,11 +49,11 @@ export function PlaceRow({
           <T v="heading" numberOfLines={1}>
             {place.name}
           </T>
-          <T v="small" numberOfLines={1} style={{ marginTop: 2 }}>
-            {subtitle ?? dot(place.cuisine, priceLabel(place.price), place.neighborhood, `${fmtMiles(milesFrom(place))}`)}
+          <T v="small" numberOfLines={1} style={{ marginTop: 4 }}>
+            {subtitle ?? dot(place.cuisine, fmtMiles(milesFrom(place)), priceLabel(place.price), place.neighborhood)}
           </T>
           {showFriends && friends.length > 0 && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
               {friends.length === 1 ? <Avatar user={friends[0]} size={18} /> : <AvatarStack users={friends} size={18} />}
               <T v="caption">
                 {friends.length === 1 ? `${friends[0].name.split(' ')[0]} has been` : `${friends.length} friends have been`}

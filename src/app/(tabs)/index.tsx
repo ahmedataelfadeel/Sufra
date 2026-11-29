@@ -50,7 +50,7 @@ export default function Feed() {
         ListHeaderComponent={
           <View style={{ paddingTop: insets.top + space.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', paddingHorizontal: space.lg, gap: space.sm }}>
-              <T style={{ fontFamily: font.displayBold, fontSize: 30, letterSpacing: -0.8, color: color.maroon }}>Sufra</T>
+              <T style={{ fontFamily: font.displayBold, fontSize: 32, letterSpacing: -0.8, color: color.maroon }}>Sufra</T>
               <T style={{ fontSize: 18, color: color.ochre }}>سفرة</T>
             </View>
 
@@ -67,7 +67,7 @@ export default function Feed() {
                         <View style={{ padding: space.md }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                             <View style={{ flex: 1 }}>
-                              <T v="heading" numberOfLines={1} style={{ fontSize: 15 }}>
+                              <T v="bodyStrong" numberOfLines={1}>
                                 {place.name}
                               </T>
                               <T v="caption" numberOfLines={1}>
@@ -76,7 +76,7 @@ export default function Feed() {
                             </View>
                             <Score value={avg} size="sm" />
                           </View>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.sm }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: space.sm }}>
                             <AvatarStack users={friends} size={18} />
                             <T v="caption" numberOfLines={1} style={{ flex: 1 }}>
                               {friends.length === 1 ? `${friends[0].name.split(' ')[0]} went` : `${friends.length} friends went`}

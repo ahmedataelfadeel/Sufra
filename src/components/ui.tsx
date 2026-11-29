@@ -1,25 +1,29 @@
 import * as Haptics from 'expo-haptics';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import Animated, { Keyframe, useReducedMotion } from 'react-native-reanimated';
 import { Platform, Pressable, Text as RNText, StyleSheet, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { color, font, radius, scoreTone, space } from '../theme';
 import type { User } from '../data/types';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+import { CSS_EASE_OUT, EASE_OUT, duration, PRESS_SCALE } from '../motion';
 
 // ── Type ───────────────────────────────────────────────────────────────────
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'small' | 'smallStrong' | 'caption' | 'eyebrow' | 'quote';
 
 const variants: Record<Variant, TextStyle> = {
-  display: { fontFamily: font.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: color.ink },
-  title: { fontFamily: font.display, fontSize: 22, lineHeight: 27, letterSpacing: -0.3, color: color.ink },
-  heading: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21, letterSpacing: -0.15, color: color.ink },
-  body: { fontFamily: font.body, fontSize: 15, lineHeight: 21, color: color.ink },
-  bodyStrong: { fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: color.ink },
-  small: { fontFamily: font.body, fontSize: 13, lineHeight: 18, color: color.inkSoft },
-  smallStrong: { fontFamily: font.semibold, fontSize: 13, lineHeight: 18, color: color.ink },
+  display: { fontFamily: font.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.6, color: color.ink },
+  title: { fontFamily: font.display, fontSize: 24, lineHeight: 28, letterSpacing: -0.3, color: color.ink },
+  heading: { fontFamily: font.semibold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2, color: color.ink },
+  body: { fontFamily: font.body, fontSize: 16, lineHeight: 24, color: color.ink },
+  bodyStrong: { fontFamily: font.semibold, fontSize: 16, lineHeight: 24, color: color.ink },
+  small: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.inkSoft },
+  smallStrong: { fontFamily: font.semibold, fontSize: 14, lineHeight: 20, color: color.ink },
   caption: { fontFamily: font.medium, fontSize: 12, lineHeight: 16, color: color.muted },
-  eyebrow: { fontFamily: font.semibold, fontSize: 11, lineHeight: 14, letterSpacing: 1.1, textTransform: 'uppercase', color: color.muted },
-  quote: { fontFamily: font.displayItalic, fontSize: 16, lineHeight: 22, color: color.ink },
+  eyebrow: { fontFamily: font.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, textTransform: 'uppercase', color: color.muted },
+  quote: { fontFamily: font.displayItalic, fontSize: 18, lineHeight: 24, color: color.ink },
 };
 
 export function T({ v = 'body', style, ...rest }: TextProps & { v?: Variant }) {
@@ -43,19 +47,36 @@ export function Tap({
   hitSlop?: number;
   accessibilityLabel?: string;
 }) {
+  const [pressed, setPressed] = useState(false);
+  const reduced = useReducedMotion();
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       hitSlop={hitSlop}
+      pressRetentionOffset={12}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       onPress={() => {
         if (haptic && Platform.OS !== 'web') Haptics.selectionAsync();
         onPress?.();
       }}
-      style={({ pressed }) => [style, pressed && { opacity: 0.6 }]}
+      // Feedback on press-in: a small scale that carries the label with it. Reduced motion
+      // keeps a light opacity change instead, so the press still reads.
+      style={[
+        style,
+        {
+          transform: [{ scale: pressed && !reduced ? PRESS_SCALE : 1 }],
+          opacity: (StyleSheet.flatten(style)?.opacity ?? 1) * (pressed && reduced ? 0.7 : 1),
+          // Selected states (chips, steps) crossfade their colours rather than snapping.
+          transitionProperty: ['transform', 'opacity', 'backgroundColor', 'borderColor'],
+          transitionDuration: [duration.press, duration.press, duration.select, duration.select],
+          transitionTimingFunction: CSS_EASE_OUT,
+        },
+      ]}
     >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -83,7 +104,7 @@ export function Score({ value, size = 'md', label }: { value: number; size?: 'sm
           {value.toFixed(1)}
         </RNText>
       </View>
-      {label ? <T v="caption" style={{ marginTop: 4, fontSize: 11 }}>{label}</T> : null}
+      {label ? <T v="caption" style={{ marginTop: 4 }}>{label}</T> : null}
     </View>
   );
 }
@@ -94,7 +115,7 @@ export function Avatar({ user, size = 36, ring }: { user: User; size?: number; r
   const initials = user.name
     .split(' ')
     .map((p) => p[0])
-    .slice(0, 2)
+    .slice(0, size < 28 ? 1 : 2) // two letters don't fit a small face
     .join('');
   return (
     <View
@@ -136,7 +157,7 @@ export function Tag({ children, tone = 'neutral' }: { children: ReactNode; tone?
     ochre: { bg: color.ochreTint, fg: '#7A5716' },
   }[tone];
   return (
-    <View style={{ backgroundColor: t.bg, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.sm }}>
+    <View style={{ backgroundColor: t.bg, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.sm }}>
       <RNText style={{ fontFamily: font.medium, fontSize: 12, color: t.fg }}>{children}</RNText>
     </View>
   );
@@ -152,7 +173,7 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
         active && { backgroundColor: color.ink, borderColor: color.ink },
       ]}
     >
-      <RNText style={{ fontFamily: font.medium, fontSize: 13, color: active ? color.paper : color.ink }}>{label}</RNText>
+      <RNText style={{ fontFamily: font.medium, fontSize: 14, color: active ? color.paper : color.ink }}>{label}</RNText>
     </Tap>
   );
 }
@@ -175,7 +196,7 @@ export function Segmented<K extends string>({
         return (
           <Tap key={o.key} onPress={() => onChange(o.key)} haptic>
             <View style={{ paddingVertical: space.sm, borderBottomWidth: 2, borderBottomColor: on ? color.maroon : 'transparent' }}>
-              <RNText style={{ fontFamily: on ? font.semibold : font.medium, fontSize: 15, color: on ? color.ink : color.muted }}>{o.label}</RNText>
+              <RNText style={{ fontFamily: on ? font.semibold : font.medium, fontSize: 16, color: on ? color.ink : color.muted }}>{o.label}</RNText>
             </View>
           </Tap>
         );
@@ -208,7 +229,7 @@ export function Button({
       onPress={disabled ? undefined : onPress}
       style={[
         {
-          height: 46,
+          height: 48,
           borderRadius: radius.md,
           alignItems: 'center',
           justifyContent: 'center',
@@ -221,7 +242,7 @@ export function Button({
         style,
       ]}
     >
-      <RNText style={{ fontFamily: font.semibold, fontSize: 15, color: primary ? color.white : color.ink }}>{label}</RNText>
+      <RNText style={{ fontFamily: font.semibold, fontSize: 16, color: primary ? color.white : color.ink }}>{label}</RNText>
     </Tap>
   );
 }
@@ -233,8 +254,8 @@ export const dot = (...parts: (string | false | undefined | null)[]) => parts.fi
 
 const styles = StyleSheet.create({
   chip: {
-    height: 34,
-    paddingHorizontal: 13,
+    height: 36,
+    paddingHorizontal: 12,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: color.lineStrong,
@@ -242,3 +263,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+// ── Reveal: replays a short entrance when `trigger` changes after mount ────
+// Used for the moments the user caused (saving a place, posting a rating). Never on first
+// render, so screens don't animate just for opening. Reduced motion keeps only the fade.
+
+export function Reveal({ trigger, children, fromScale = 0.92, fade = true, ms = duration.enter }: { trigger: unknown; children: ReactNode; fromScale?: number; fade?: boolean; ms?: number }) {
+  const reduced = useReducedMotion();
+  const first = useRef(trigger);
+  const dirty = useRef(false);
+  if (first.current !== trigger) dirty.current = true;
+  const changed = dirty.current;
+  const entering = changed
+    ? new Keyframe({
+        0: { opacity: fade ? 0 : 1, transform: [{ scale: reduced ? 1 : fromScale }] },
+        100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT },
+      }).duration(ms)
+    : undefined;
+  return (
+    <Animated.View key={String(trigger)} entering={entering}>
+      {children}
+    </Animated.View>
+  );
+}

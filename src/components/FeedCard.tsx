@@ -1,18 +1,20 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 
 import { timeAgo, useStore } from '../data/store';
 import type { Rating } from '../data/types';
+import { useAppWidth } from '../layout';
+import { duration } from '../motion';
 import { color, font, radius, space } from '../theme';
 import { HalalTags } from './Halal';
 import { Icon } from './Icon';
 import { PlateArt } from './PlateArt';
-import { Avatar, Score, T, Tap } from './ui';
+import { Avatar, Reveal, Score, T, Tap } from './ui';
 
 export function FeedCard({ rating, showArt }: { rating: Rating; showArt?: boolean }) {
   const { user, restaurant, me, toggleLike, toggleWant, wantToTry } = useStore();
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const u = user(rating.userId);
   const place = restaurant(rating.restaurantId);
   const liked = rating.likes.includes(me.id);
@@ -31,7 +33,7 @@ export function FeedCard({ rating, showArt }: { rating: Rating; showArt?: boolea
           {/* headline row */}
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
             <View style={{ flex: 1 }}>
-              <T v="body" style={{ lineHeight: 20 }}>
+              <T v="body">
                 <T v="bodyStrong" onPress={() => router.push(`/user/${u.id}`)}>
                   {isMe ? 'You' : u.name.split(' ')[0]}
                 </T>
@@ -40,7 +42,7 @@ export function FeedCard({ rating, showArt }: { rating: Rating; showArt?: boolea
                   {place.name}
                 </T>
               </T>
-              <T v="caption" style={{ marginTop: 2 }}>
+              <T v="caption" style={{ marginTop: 4 }}>
                 {place.cuisine} · {place.neighborhood}
               </T>
             </View>
@@ -83,24 +85,28 @@ export function FeedCard({ rating, showArt }: { rating: Rating; showArt?: boolea
           {/* actions */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.md, gap: space.xl }}>
             <Tap haptic onPress={() => toggleLike(rating.id)} accessibilityLabel="Like">
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <Icon name={liked ? 'heartFill' : 'heart'} size={20} color={liked ? color.maroon : color.inkSoft} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Reveal trigger={liked} fromScale={0.85} fade={false} ms={duration.select}>
+                  <Icon name={liked ? 'heartFill' : 'heart'} size={20} color={liked ? color.maroon : color.inkSoft} />
+                </Reveal>
                 {rating.likes.length > 0 && <T v="caption" style={{ color: liked ? color.maroon : color.inkSoft }}>{rating.likes.length}</T>}
               </View>
             </Tap>
             <Tap onPress={() => router.push(`/post/${rating.id}`)} accessibilityLabel="Comments">
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon name="comment" size={20} color={color.inkSoft} />
                 {rating.comments.length > 0 && <T v="caption" style={{ color: color.inkSoft }}>{rating.comments.length}</T>}
               </View>
             </Tap>
             {!isMe && (
               <Tap haptic onPress={() => toggleWant(place.id)} accessibilityLabel="Want to try">
-                <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} color={saved ? color.maroon : color.inkSoft} />
+                <Reveal trigger={saved} fromScale={0.85} fade={false} ms={duration.select}>
+                  <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} color={saved ? color.maroon : color.inkSoft} />
+                </Reveal>
               </Tap>
             )}
             <View style={{ flex: 1 }} />
-            <T v="caption" style={{ color: color.faint }}>{timeAgo(rating.createdAt)}</T>
+            <T v="caption" style={{ color: color.muted }}>{timeAgo(rating.createdAt)}</T>
           </View>
         </View>
       </View>

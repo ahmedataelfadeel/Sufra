@@ -21,7 +21,7 @@ export function HalalTags({ halal, max = 4 }: { halal: HalalInfo; max?: number }
   if (halal.slaughter) tags.push({ label: halal.slaughter === 'hand' ? 'Hand-slaughtered' : 'Machine-slaughtered', tone: 'neutral' });
   if (halal.servesAlcohol != null) tags.push(halal.servesAlcohol ? { label: 'Serves alcohol', tone: 'ochre' } : { label: 'No alcohol', tone: 'neutral' });
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {tags.slice(0, max).map((t) => (
         <Tag key={t.label} tone={t.tone}>
           {t.label}
@@ -56,10 +56,10 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
           <T v="eyebrow" style={{ color: head.fg }}>
             {head.eyebrow}
           </T>
-          <T v="heading" style={{ marginTop: 3 }}>
+          <T v="heading" style={{ marginTop: 4 }}>
             {head.title}
           </T>
-          <T v="small" style={{ marginTop: 2 }}>
+          <T v="small" style={{ marginTop: 4 }}>
             Info checked {monthLabel(halal.verifiedAt)}
           </T>
         </View>
@@ -69,12 +69,12 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
         return (
           <View
             key={r.label}
-            style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: 11, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: color.line }}
+            style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingVertical: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: color.line }}
           >
             <T v="small" style={{ width: 92, color: color.muted }}>
               {r.label}
             </T>
-            <T v={unknown ? 'small' : 'bodyStrong'} style={{ flex: 1, fontSize: 14, color: unknown ? color.faint : color.ink }}>
+            <T v={unknown ? 'small' : 'bodyStrong'} style={{ flex: 1, color: unknown ? color.muted : color.ink }}>
               {r.value}
             </T>
             {r.ok === true && <Icon name="check" size={18} color={color.olive} strokeWidth={2.2} />}

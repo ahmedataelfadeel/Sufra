@@ -54,7 +54,7 @@ src/
   data/                types, sample data, store + queries
   theme.ts             colours, type, spacing
 supabase/schema.sql
-docs/DESIGN.md         design rules, read before adding UI
+DESIGN.md         design rules, read before adding UI
 ```
 
 ## Team

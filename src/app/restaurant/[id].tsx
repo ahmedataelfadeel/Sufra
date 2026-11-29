@@ -1,20 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HalalPanel } from '../../components/Halal';
 import { Icon } from '../../components/Icon';
 import { PlateArt } from '../../components/PlateArt';
-import { Avatar, Button, Divider, Score, T, Tap, dot, priceLabel } from '../../components/ui';
+import { Avatar, Button, Divider, Reveal, Score, T, Tap, dot, priceLabel } from '../../components/ui';
 import { fmtMiles, milesFrom, timeAgo, useStore } from '../../data/store';
 import type { Rating } from '../../data/types';
+import { useAppWidth } from '../../layout';
 import { color, font, radius, space } from '../../theme';
 
 export default function RestaurantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const { restaurant, stats, ratings, isFriend, me, wantToTry, toggleWant } = useStore();
   const place = restaurant(id);
   const st = stats(id);
@@ -43,7 +44,7 @@ export default function RestaurantScreen() {
           <T v="display" style={{ marginTop: space.xs }}>
             {place.name}
           </T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: space.sm }}>
             <Icon name="pin" size={15} color={color.muted} />
             <T v="small">
               {place.address} · {fmtMiles(milesFrom(place))} from campus
@@ -84,7 +85,7 @@ export default function RestaurantScreen() {
       <Tap
         onPress={() => router.back()}
         accessibilityLabel="Back"
-        style={{ position: 'absolute', top: insets.top + space.sm, left: space.md, width: 38, height: 38, borderRadius: 19, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' }}
+        style={{ position: 'absolute', top: insets.top + space.sm, left: space.md, width: 40, height: 40, borderRadius: 20, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' }}
       >
         <Icon name="chevronLeft" size={22} />
       </Tap>
@@ -110,9 +111,11 @@ export default function RestaurantScreen() {
           haptic
           onPress={() => toggleWant(id)}
           accessibilityLabel="Want to try"
-          style={{ width: 46, height: 46, borderRadius: radius.md, borderWidth: 1, borderColor: color.lineStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: color.card }}
+          style={{ width: 48, height: 48, borderRadius: radius.md, borderWidth: 1, borderColor: color.lineStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: color.card }}
         >
-          <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} color={saved ? color.maroon : color.ink} />
+          <Reveal trigger={saved} fromScale={0.85} fade={false} ms={160}>
+            <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} color={saved ? color.maroon : color.ink} />
+          </Reveal>
         </Tap>
         <Button label={mine ? 'Update your rating' : 'Rate this place'} onPress={() => router.push({ pathname: '/rate', params: { id } })} style={{ flex: 1 }} />
       </View>
@@ -123,17 +126,19 @@ export default function RestaurantScreen() {
 function ScoreBlock({ label, value, sub }: { label: string; value?: number; sub: string }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', paddingVertical: space.md, borderRadius: radius.lg, backgroundColor: color.card, borderWidth: 1, borderColor: color.line }}>
-      {value != null ? (
-        <Score value={value} size="md" />
-      ) : (
-        <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.25, borderStyle: 'dashed', borderColor: color.lineStrong, alignItems: 'center', justifyContent: 'center' }}>
-          <T v="caption">–</T>
-        </View>
-      )}
+      <Reveal trigger={value}>
+        {value != null ? (
+          <Score value={value} size="md" />
+        ) : (
+          <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.25, borderStyle: 'dashed', borderColor: color.faint, alignItems: 'center', justifyContent: 'center' }}>
+            <T v="caption">–</T>
+          </View>
+        )}
+      </Reveal>
       <T v="smallStrong" style={{ marginTop: space.sm }}>
         {label}
       </T>
-      <T v="caption" style={{ fontSize: 11 }}>
+      <T v="caption">
         {sub}
       </T>
     </View>
@@ -165,10 +170,10 @@ function Section({ title, ratings, empty }: { title: string; ratings: Rating[]; 
                       <T v="bodyStrong" style={{ flex: 1 }}>
                         {u.name}
                       </T>
-                      <T style={{ fontFamily: font.displayBold, fontSize: 15, color: color.maroon }}>{r.score.toFixed(1)}</T>
+                      <T style={{ fontFamily: font.displayBold, fontSize: 16, color: color.maroon }}>{r.score.toFixed(1)}</T>
                     </View>
                     {r.review ? (
-                      <T v="quote" style={{ marginTop: 2, fontSize: 15 }}>
+                      <T v="quote" style={{ marginTop: 4 }}>
                         “{r.review}”
                       </T>
                     ) : null}

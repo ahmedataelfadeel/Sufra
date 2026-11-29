@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { CAMPUS, useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
+import { useAppWidth } from '../layout';
 import { color, scoreTone } from '../theme';
 import { T, Tap } from './ui';
 
@@ -11,7 +12,7 @@ import { T, Tap } from './ui';
 // screen still works in a browser preview. Phones get the real map.
 export function PlacesMap({ places, center = CAMPUS }: { places: Restaurant[]; center?: { lat: number; lng: number } }) {
   const { stats } = useStore();
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const h = 520;
   const bounds = { minLat: center.lat - 0.12, maxLat: center.lat + 0.12, minLng: center.lng - 0.22, maxLng: center.lng + 0.22 };
   const inView = places.filter((p) => p.lat > bounds.minLat && p.lat < bounds.maxLat && p.lng > bounds.minLng && p.lng < bounds.maxLng).slice(0, 80);
@@ -41,7 +42,7 @@ export function PlacesMap({ places, center = CAMPUS }: { places: Restaurant[]; c
         return (
           <Tap key={p.id} onPress={() => router.push(`/restaurant/${p.id}`)} style={{ position: 'absolute', left: x(p.lng) - 18, top: y(p.lat) - 30 }}>
             <View style={{ alignItems: 'center' }}>
-              <View style={{ paddingHorizontal: 7, height: 24, borderRadius: 12, backgroundColor: solid ? color.maroon : color.card, borderWidth: 1.5, borderColor: color.maroon, justifyContent: 'center' }}>
+              <View style={{ paddingHorizontal: 8, height: 24, borderRadius: 12, backgroundColor: solid ? color.maroon : color.card, borderWidth: 1.5, borderColor: color.maroon, justifyContent: 'center' }}>
                 <T v="caption" style={{ fontWeight: '700', color: solid ? color.white : color.maroon }}>{st.count ? s.toFixed(1) : '•'}</T>
               </View>
               <View style={{ width: 2, height: 6, backgroundColor: color.maroon }} />

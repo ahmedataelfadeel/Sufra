@@ -90,13 +90,13 @@ export default function Lists() {
             return (
               <Tap onPress={() => router.push(mine ? '/me' : `/user/${item.u.id}`)}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, backgroundColor: mine ? color.maroonTint : undefined }}>
-                  <T style={{ width: 28, fontFamily: font.display, fontSize: 18, color: index < 3 ? color.maroon : color.faint, textAlign: 'center' }}>{index + 1}</T>
+                  <T style={{ width: 28, fontFamily: font.display, fontSize: 18, color: index < 3 ? color.maroon : color.muted, textAlign: 'center' }}>{index + 1}</T>
                   <Avatar user={item.u} size={40} />
                   <View style={{ flex: 1 }}>
                     <T v="heading">{mine ? 'You' : item.u.name}</T>
                     <T v="caption">@{item.u.handle}</T>
                   </View>
-                  <T style={{ fontFamily: font.displayBold, fontSize: 20, color: color.ink }}>{item.n}</T>
+                  <T style={{ fontFamily: font.displayBold, fontSize: 24, color: color.ink }}>{item.n}</T>
                 </View>
               </Tap>
             );

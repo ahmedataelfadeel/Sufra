@@ -1,12 +1,30 @@
-import { Fraunces_500Medium_Italic, Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import { Stack } from 'expo-router/stack';
-import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  Fraunces_500Medium_Italic,
+  Fraunces_600SemiBold,
+  Fraunces_700Bold,
+} from "@expo-google-fonts/fraunces";
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  useFonts,
+} from "@expo-google-fonts/inter";
+import { Stack } from "expo-router/stack";
+import { StatusBar } from "expo-status-bar";
+import { Platform, View, useWindowDimensions } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { StoreProvider } from '../data/store';
-import { color } from '../theme';
+import { StoreProvider } from "../data/store";
+import { APP_MAX_WIDTH } from "../layout";
+import { color } from "../theme";
+
+// Web only: inputs draw their own focus state (the sunken field), so drop the browser's ring.
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const css = document.createElement('style');
+  css.textContent = 'input:focus, textarea:focus { outline: none; }';
+  document.head.appendChild(css);
+}
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -19,19 +37,44 @@ export default function RootLayout() {
     Inter_700Bold,
   });
 
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: color.paper }} />;
+  const { width } = useWindowDimensions();
+  const wide = Platform.OS === "web" && width > APP_MAX_WIDTH;
+
+  if (!loaded)
+    return <View style={{ flex: 1, backgroundColor: color.paper }} />;
 
   return (
     <SafeAreaProvider>
       <StoreProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.paper } }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="restaurant/[id]" />
-          <Stack.Screen name="user/[id]" />
-          <Stack.Screen name="post/[id]" />
-          <Stack.Screen name="rate" options={{ presentation: 'modal' }} />
-        </Stack>
+        {/* On wide web screens the app is a centred phone-width column, not a stretched phone. */}
+        <View style={{ flex: 1, backgroundColor: color.sunken }}>
+          <View
+            style={[
+              { flex: 1, width: "100%", backgroundColor: color.paper },
+              wide && {
+                maxWidth: APP_MAX_WIDTH,
+                alignSelf: "center",
+                borderLeftWidth: 1,
+                borderRightWidth: 1,
+                borderColor: color.line,
+              },
+            ]}
+          >
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: color.paper },
+              }}
+            >
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="restaurant/[id]" />
+              <Stack.Screen name="user/[id]" />
+              <Stack.Screen name="post/[id]" />
+              <Stack.Screen name="rate" options={{ presentation: "modal" }} />
+            </Stack>
+          </View>
+        </View>
       </StoreProvider>
     </SafeAreaProvider>
   );

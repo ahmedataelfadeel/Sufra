@@ -85,7 +85,7 @@ export default function Explore() {
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="search"
-            style={{ flex: 1, fontFamily: font.body, fontSize: 15, color: color.ink, height: 44, outlineWidth: 0 }}
+            style={{ flex: 1, fontFamily: font.body, fontSize: 16, color: color.ink, height: 44, outlineWidth: 0 }}
           />
           {q.length > 0 && (
             <Tap onPress={() => setQ('')} accessibilityLabel="Clear search">
@@ -106,7 +106,7 @@ export default function Explore() {
         )}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 34, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, alignItems: 'center' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 36, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, alignItems: 'center' }}>
         <Chip label="Certified" active={certifiedOnly} onPress={() => setCertifiedOnly((v) => !v)} />
         {FILTERS.map((f) => (
           <Chip key={f.key} label={f.label} active={filters.has(f.key)} onPress={() => toggle(f)} />
@@ -143,7 +143,7 @@ export default function Explore() {
             </>
           )}
         </T>
-        <Tap haptic onPress={() => setView(view === 'list' ? 'map' : 'list')} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Tap haptic onPress={() => setView(view === 'list' ? 'map' : 'list')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon name={view === 'list' ? 'map' : 'list'} size={18} color={color.maroon} />
           <T v="smallStrong" style={{ color: color.maroon }}>
             {view === 'list' ? 'Map' : 'List'}
@@ -169,7 +169,7 @@ export default function Explore() {
               <PlaceRow
                 place={item}
                 rank={index + 1}
-                subtitle={dot(dish && `${dish[0].toUpperCase()}${dish.slice(1)}`, item.cuisine, priceLabel(item.price), item.neighborhood, fmtMiles(item._miles))}
+                subtitle={dot(dish && `${dish[0].toUpperCase()}${dish.slice(1)}`, item.cuisine, fmtMiles(item._miles), priceLabel(item.price), item.neighborhood)}
               />
             );
           }}

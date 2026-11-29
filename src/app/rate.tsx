@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -45,6 +46,7 @@ export default function Rate() {
 
   const submit = () => {
     if (!placeId || score == null) return;
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     rate({ restaurantId: placeId, score, dish: dish.trim() || undefined, review: review.trim() || undefined, photoUri: photo });
     router.back();
   };
@@ -74,7 +76,7 @@ export default function Rate() {
               onChangeText={setQ}
               placeholder="Restaurant, cuisine or dish"
               placeholderTextColor={color.muted}
-              style={{ flex: 1, fontFamily: font.body, fontSize: 15, color: color.ink, height: 44, outlineWidth: 0 }}
+              style={{ flex: 1, fontFamily: font.body, fontSize: 16, color: color.ink, height: 44, outlineWidth: 0 }}
             />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled">
@@ -93,7 +95,7 @@ export default function Rate() {
       ) : (
         <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + 100 }} keyboardShouldPersistTaps="handled">
           <T v="title">{place.name}</T>
-          <T v="small" style={{ marginTop: 2, marginBottom: space.md }}>
+          <T v="small" style={{ marginTop: 4, marginBottom: space.md }}>
             {place.cuisine} · {place.neighborhood}
           </T>
           <HalalTags halal={place.halal} />
@@ -147,7 +149,7 @@ export default function Rate() {
             value={dish}
             onChangeText={setDish}
             placeholder={place.dishes[0]}
-            placeholderTextColor={color.faint}
+            placeholderTextColor={color.muted}
             style={inputStyle}
           />
 
@@ -158,7 +160,7 @@ export default function Rate() {
             value={review}
             onChangeText={setReview}
             placeholder="What should they order? Anything to know before going?"
-            placeholderTextColor={color.faint}
+            placeholderTextColor={color.muted}
             multiline
             style={[inputStyle, { height: 110, paddingTop: 12, textAlignVertical: 'top' }]}
           />
@@ -195,7 +197,7 @@ const inputStyle = {
   backgroundColor: color.card,
   paddingHorizontal: space.md,
   fontFamily: font.body,
-  fontSize: 15,
+  fontSize: 16,
   color: color.ink,
   outlineWidth: 0,
 } as const;
