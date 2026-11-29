@@ -8,10 +8,11 @@ import { useStore } from '@/lib/store';
 
 import { Icon, type IconName } from './Icon';
 import { Rail } from './Rail';
+import { Wordmark } from './Wordmark';
 import { cx, href } from './ui';
 
 const nav: { path: string; label: string; icon: IconName }[] = [
-  { path: '/', label: 'Feed', icon: 'feed' },
+  { path: '/', label: 'Feed', icon: 'home' },
   { path: '/explore/', label: 'Explore', icon: 'search' },
   { path: '/lists/', label: 'Lists', icon: 'lists' },
   { path: '/me/', label: 'You', icon: 'person' },
@@ -44,11 +45,8 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:flex lg:justify-center">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-4 py-6 lg:flex">
-        <Link href="/" className="flex items-baseline gap-2 px-3">
-          <span className="font-display text-display font-bold tracking-[-0.8px] text-maroon">Sufra</span>
-          <span className="text-heading text-ochre" lang="ar">
-            سفرة
-          </span>
+        <Link href="/" className="px-3" aria-label="Sufra home">
+          <Wordmark />
         </Link>
         <nav className="mt-8 flex flex-col gap-1" aria-label="Main">
           {nav.map((n) => {
@@ -60,7 +58,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 aria-current={on ? 'page' : undefined}
                 className={cx(
                   'press flex h-12 items-center gap-3 rounded-full px-3 text-body',
-                  on ? 'bg-maroon-tint font-semibold text-maroon' : 'font-medium text-ink-soft hover:bg-sunken hover:text-ink',
+                  on ? 'bg-sunken font-bold text-ink' : 'font-medium text-ink-soft hover:bg-sunken hover:text-ink',
                 )}
               >
                 <Icon name={n.icon} size={24} strokeWidth={on ? 2 : 1.75} />
@@ -69,7 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <Link href={href.rate()} className="press mt-6 flex h-12 items-center justify-center gap-2 rounded-md bg-maroon text-body font-semibold text-white hover:bg-maroon-deep">
+        <Link href={href.rate()} className="press mt-6 flex h-12 items-center justify-center gap-2 rounded-[12px] bg-maroon text-body font-semibold text-white hover:bg-maroon-deep">
           <Icon name="plus" size={20} strokeWidth={2.2} />
           Rate a place
         </Link>
@@ -83,13 +81,13 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       {!full && (
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-[1100] border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-[1100] border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
           <div className="mx-auto flex max-w-[560px] items-start">
             {nav.slice(0, 2).map((n) => (
               <TabLink key={n.path} {...n} on={isOn(n.path)} />
             ))}
             <div className="flex flex-1 justify-center pt-2">
-              <Link href={href.rate()} aria-label="Rate a place" className="press flex h-10 w-12 items-center justify-center rounded-md bg-maroon text-white">
+              <Link href={href.rate()} aria-label="Rate a place" className="press flex size-11 items-center justify-center rounded-[12px] bg-maroon text-white">
                 <Icon name="plus" size={22} strokeWidth={2.2} />
               </Link>
             </div>
@@ -105,9 +103,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function TabLink({ path, label, icon, on }: { path: string; label: string; icon: IconName; on: boolean }) {
   return (
-    <Link href={path} aria-current={on ? 'page' : undefined} className={cx('flex min-h-14 flex-1 flex-col items-center pt-3 pb-2', on ? 'text-maroon' : 'text-muted')}>
-      <Icon name={icon} size={24} strokeWidth={on ? 2 : 1.75} />
-      <span className="mt-1 text-caption font-medium">{label}</span>
+    <Link href={path} aria-current={on ? 'page' : undefined} className={cx('flex min-h-14 flex-1 flex-col items-center pt-3 pb-2', on ? 'text-ink' : 'text-ink-soft')}>
+      <Icon name={icon} size={24} strokeWidth={on ? 2.1 : 1.75} />
+      <span className={cx('mt-1 text-[11px] leading-[14px]', on ? 'font-bold' : 'font-medium')}>{label}</span>
     </Link>
   );
 }

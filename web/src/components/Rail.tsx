@@ -18,7 +18,7 @@ export function Rail() {
       <RecapBanner />
       {buzzing.length > 0 && (
         <section>
-          <h2 className="eyebrow text-muted">Your friends this week</h2>
+          <h2 className="section-title text-ink">Where friends ate this week</h2>
           <ul className="mt-3 flex flex-col">
             {buzzing.map(({ place, friends, avg }) => (
               <li key={place.id}>
@@ -39,7 +39,7 @@ export function Rail() {
       )}
       {want.length > 0 && (
         <section>
-          <h2 className="eyebrow text-muted">Want to try</h2>
+          <h2 className="section-title text-ink">Want to try</h2>
           <ul className="mt-3 flex flex-col">
             {want.map((p) => (
               <li key={p!.id}>

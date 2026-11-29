@@ -1,94 +1,93 @@
 'use client';
 
-import { timeAgo } from '@data/queries';
+import { rankOf, tasteMatch, timeAgo } from '@data/queries';
 import type { Rating } from '@data/types';
 import Link from 'next/link';
 
 import { useStore } from '@/lib/store';
 import { HalalTags } from './Halal';
 import { Icon } from './Icon';
-import { PlateArt } from './PlateArt';
-import { Avatar, Score, href } from './ui';
+import { Avatar, Photo, Score, href } from './ui';
 
-export function FeedCard({ rating, showArt }: { rating: Rating; showArt?: boolean }) {
-  const { user, restaurant, me, toggleLike, toggleWant, wantToTry } = useStore();
+/**
+ * One post: who ranked where, where it sits in their list and how close their taste is to
+ * yours, then the review, the dish, and the photo (or an empty photo slot).
+ */
+export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
+  const { ratings, user, restaurant, me, toggleLike, toggleWant, wantToTry } = useStore();
   const u = user(rating.userId);
   const place = restaurant(rating.restaurantId);
   if (!u || !place) return null;
   const liked = rating.likes.includes(me.id);
   const saved = (wantToTry[me.id] ?? []).includes(place.id);
   const isMe = u.id === me.id;
+  const rank = rankOf(ratings, u.id, place.id);
+  const match = isMe ? undefined : tasteMatch(ratings, me.id, u.id);
+  const ago = timeAgo(rating.createdAt);
+  const meta = [
+    rank && `#${rank.rank} of ${isMe ? 'your' : 'their'} ${rank.total} ${rank.total === 1 ? 'spot' : 'spots'}`,
+    match != null && `${match}% taste match`,
+    /^\d/.test(ago) ? `${ago} ago` : ago,
+  ].filter(Boolean);
 
   return (
-    <article className="flex gap-3 px-5 pt-4 pb-3 lg:px-6">
-      <Link href={href.user(u.id)} className="press h-fit rounded-full" aria-label={u.name}>
-        <Avatar user={u} size={36} />
-      </Link>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-body">
-              <Link href={href.user(u.id)} className="font-semibold hover:underline">
-                {isMe ? 'You' : u.name.split(' ')[0]}
-              </Link>
-              <span className="text-ink-soft"> rated </span>
-              <Link href={href.place(place.id)} className="font-semibold hover:underline">
-                {place.name}
-              </Link>
-            </p>
-            <p className="mt-1 text-caption font-medium text-muted">
-              {place.cuisine} · {place.neighborhood}
-            </p>
-          </div>
-          <Link href={href.place(place.id)} className="press rounded-full" aria-label={`Open ${place.name}`}>
-            <Score value={rating.score} />
-          </Link>
-        </div>
-
-        {rating.review ? <p className="mt-2 text-body">{rating.review}</p> : null}
-        {rating.dish ? (
-          <p className="mt-1 text-small text-ink-soft">
-            <span className="font-semibold">Ordered </span>
-            {rating.dish}
+    <article className="px-5 py-5 lg:px-6">
+      <div className="flex items-start gap-3">
+        <Link href={href.user(u.id)} className="press flex size-11 shrink-0 items-center justify-center rounded-full" aria-label={u.name}>
+          <Avatar user={u} size={40} />
+        </Link>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="text-[15px] leading-5">
+            <Link href={href.user(u.id)} className="font-bold hover:underline">
+              {isMe ? 'You' : u.name.split(' ')[0]}
+            </Link>
+            <span className="text-ink-soft"> ranked </span>
+            <Link href={href.place(place.id)} className="font-bold hover:underline">
+              {place.name}
+            </Link>
           </p>
-        ) : null}
-
-        {rating.photoUri ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={rating.photoUri} alt={`${rating.dish ?? 'Food'} at ${place.name}`} className="mt-3 aspect-[4/3] w-full rounded-md bg-sunken object-cover" />
-        ) : showArt ? (
-          <Link href={href.place(place.id)} className="press mt-3 block overflow-hidden rounded-md" aria-label={`Open ${place.name}`}>
-            <PlateArt place={place} className="block aspect-[2/1] w-full" />
-          </Link>
-        ) : null}
-
-        <div className="mt-3">
-          <HalalTags halal={place.halal} max={3} />
+          <p className="mt-1 text-[13px] leading-[18px] text-ink-soft">
+            <time dateTime={rating.createdAt} suppressHydrationWarning>
+              {meta.join(' · ')}
+            </time>
+          </p>
         </div>
+        <Link href={href.place(place.id)} className="press -m-0.5 rounded-full p-0.5" aria-label={`Open ${place.name}`}>
+          <Score value={rating.score} solid />
+        </Link>
+      </div>
 
-        <div className="mt-2 flex items-center gap-4 text-ink-soft">
-          <button type="button" onClick={() => toggleLike(rating.id)} aria-pressed={liked} aria-label="Like" className="press -ml-2 flex min-h-11 items-center gap-1 rounded-md px-2 hover:text-ink">
-            <span key={String(liked)} className={liked ? 'animate-pop' : undefined}>
-              <Icon name={liked ? 'heartFill' : 'heart'} size={20} className={liked ? 'text-maroon' : undefined} />
+      {rating.review ? <p className="mt-3 text-[15px] leading-[22px]">{rating.review}</p> : null}
+
+      {rating.dish || place.halal ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {rating.dish ? <span className="inline-flex h-7 items-center rounded-full bg-sunken px-3 text-[13px] font-medium text-ink">{rating.dish[0].toUpperCase() + rating.dish.slice(1)}</span> : null}
+          <HalalTags halal={place.halal} max={2} />
+        </div>
+      ) : null}
+
+      <Link href={href.place(place.id)} className="press mt-3 block rounded-lg" aria-label={`Open ${place.name}`}>
+        <Photo src={rating.photoUri} alt={`${rating.dish ?? 'Food'} at ${place.name}`} className="aspect-[3/2] w-full lg:aspect-[2/1]" />
+      </Link>
+
+      <div className="mt-1 -mb-2 flex items-center text-ink-soft">
+        <button type="button" onClick={() => toggleLike(rating.id)} aria-pressed={liked} aria-label="Like" className="press -ml-2.5 flex min-h-11 min-w-11 items-center gap-1 rounded-md px-2.5 hover:text-ink">
+          <span key={String(liked)} className={liked ? 'animate-pop' : undefined}>
+            <Icon name={liked ? 'heartFill' : 'heart'} size={20} className={liked ? 'text-ink' : undefined} />
+          </span>
+          {rating.likes.length > 0 && <span className="text-[13px] font-medium tabular-nums">{rating.likes.length}</span>}
+        </button>
+        <Link href={href.post(rating.id)} aria-label="Comments" className="press flex min-h-11 min-w-11 items-center gap-1 rounded-md px-2.5 hover:text-ink">
+          <Icon name="comment" size={20} />
+          {rating.comments.length > 0 && <span className="text-[13px] font-medium tabular-nums">{rating.comments.length}</span>}
+        </Link>
+        {!isMe && (
+          <button type="button" onClick={() => toggleWant(place.id)} aria-pressed={saved} aria-label="Want to try" className="press flex min-h-11 min-w-11 items-center rounded-md px-2.5 hover:text-ink">
+            <span key={String(saved)} className={saved ? 'animate-pop' : undefined}>
+              <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} className={saved ? 'text-ink' : undefined} />
             </span>
-            {rating.likes.length > 0 && <span className={liked ? 'text-caption font-medium text-maroon' : 'text-caption font-medium'}>{rating.likes.length}</span>}
           </button>
-          <Link href={href.post(rating.id)} aria-label="Comments" className="press flex min-h-11 items-center gap-1 rounded-md px-2 hover:text-ink">
-            <Icon name="comment" size={20} />
-            {rating.comments.length > 0 && <span className="text-caption font-medium">{rating.comments.length}</span>}
-          </Link>
-          {!isMe && (
-            <button type="button" onClick={() => toggleWant(place.id)} aria-pressed={saved} aria-label="Want to try" className="press flex min-h-11 items-center rounded-md px-2 hover:text-ink">
-              <span key={String(saved)} className={saved ? 'animate-pop' : undefined}>
-                <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={20} className={saved ? 'text-maroon' : undefined} />
-              </span>
-            </button>
-          )}
-          <span className="flex-1" />
-          <time dateTime={rating.createdAt} className="text-caption font-medium text-muted" suppressHydrationWarning>
-            {timeAgo(rating.createdAt)}
-          </time>
-        </div>
+        )}
       </div>
     </article>
   );

@@ -19,23 +19,41 @@ export const href = {
 
 // ── Score badge: the number is the hero, like a grade on a paper ───────────
 
-/** Tiers drive the badge colour: filled maroon 4.5+, outlined 3.8+, ochre ring 3+. */
-function tone(score: number) {
-  if (score >= 4.5) return 'bg-maroon text-white border-maroon';
-  if (score >= 3.8) return 'bg-maroon-tint text-maroon border-maroon';
-  if (score >= 3) return 'bg-ochre-tint text-ochre-deep border-ochre';
-  return 'bg-sunken text-ink-soft border-line-strong';
+/** Score scale: great 4.5+, fine 3.0–4.4, low under 3. */
+export function scoreTier(score: number): 'great' | 'fine' | 'low' {
+  return score >= 4.5 ? 'great' : score >= 3 ? 'fine' : 'low';
 }
 
-const sizes = { sm: 'size-8 text-small', md: 'size-11 text-body', lg: 'size-16 text-title' } as const;
+const ringTone = { great: 'border-great bg-white text-great-ink', fine: 'border-fine bg-white text-fine-ink', low: 'border-low bg-white text-low-ink' } as const;
+// Solid fills. White text on the amber fill would be 2.6:1, so the fine tier uses dark text.
+const solidTone = { great: 'border-great bg-great text-white', fine: 'border-fine bg-fine text-ink', low: 'border-low bg-low text-white' } as const;
 
-export function Score({ value, size = 'md', className }: { value: number; size?: keyof typeof sizes; className?: string }) {
+const sizes = { sm: 'size-8 text-[13px]', md: 'size-11 text-[15px]', lg: 'size-16 text-title' } as const;
+
+/** White circle with a coloured ring (default), or a solid circle filled by tier. */
+export function Score({ value, size = 'md', solid, className }: { value: number; size?: keyof typeof sizes; solid?: boolean; className?: string }) {
+  const t = scoreTier(value);
   return (
     <span
-      className={cx('inline-flex shrink-0 items-center justify-center rounded-full border-[1.5px] font-display font-bold tabular-nums', sizes[size], tone(value), className)}
+      className={cx('inline-flex shrink-0 items-center justify-center rounded-full border-2 font-bold tabular-nums tracking-[-0.3px]', sizes[size], solid ? solidTone[t] : ringTone[t], className)}
       aria-label={`Score ${value.toFixed(1)} out of 5`}
     >
       {value.toFixed(1)}
+    </span>
+  );
+}
+
+/** A user photo, or a plain empty slot with a small camera when there isn't one. */
+export function Photo({ src, alt, className }: { src?: string; alt: string; className?: string }) {
+  if (src)
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={alt} className={cx('block rounded-lg bg-photo object-cover', className)} />;
+  return (
+    <span role="img" aria-label={`No photo yet: ${alt}`} className={cx('flex items-center justify-center rounded-lg bg-photo text-faint', className)}>
+      <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+        <circle cx={12} cy={12.5} r={3.25} />
+      </svg>
     </span>
   );
 }
@@ -77,15 +95,16 @@ export function AvatarStack({ users, size = 20 }: { users: User[]; size?: number
 
 // ── Tags, chips, tabs ──────────────────────────────────────────────────────
 
+// Neutral chips; only warnings keep a colour (in text, not fill).
 const tagTones = {
   neutral: 'bg-sunken text-ink-soft',
-  maroon: 'bg-maroon-tint text-maroon-deep',
-  olive: 'bg-olive-tint text-olive',
-  ochre: 'bg-ochre-tint text-ochre-deep',
+  maroon: 'bg-sunken text-ink-soft',
+  olive: 'bg-sunken text-great-ink',
+  ochre: 'bg-sunken text-fine-ink',
 } as const;
 
 export function Tag({ children, tone: t = 'neutral' }: { children: ReactNode; tone?: keyof typeof tagTones }) {
-  return <span className={cx('inline-flex rounded-sm px-2 py-1 text-caption font-medium', tagTones[t])}>{children}</span>;
+  return <span className={cx('inline-flex h-7 items-center rounded-full px-3 text-[13px] font-medium', tagTones[t])}>{children}</span>;
 }
 
 export function Chip({ label, active, onClick }: { label: string; active?: boolean; onClick: () => void }) {
@@ -96,7 +115,7 @@ export function Chip({ label, active, onClick }: { label: string; active?: boole
       aria-pressed={active}
       className={cx(
         'press h-9 shrink-0 rounded-full border px-3 text-small font-medium',
-        active ? 'border-ink bg-ink text-paper' : 'border-line-strong bg-card text-ink hover:border-ink-soft',
+        active ? 'border-ink bg-ink text-white' : 'border-transparent bg-sunken text-ink hover:border-line',
       )}
     >
       {label}
@@ -106,7 +125,7 @@ export function Chip({ label, active, onClick }: { label: string; active?: boole
 
 export function Tabs<K extends string>({ options, value, onChange }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
   return (
-    <div className="flex gap-5" role="tablist">
+    <div className="flex gap-6" role="tablist">
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -116,7 +135,7 @@ export function Tabs<K extends string>({ options, value, onChange }: { options: 
             role="tab"
             aria-selected={on}
             onClick={() => onChange(o.key)}
-            className={cx('border-b-2 py-2 text-body transition-colors duration-150 ease-out', on ? 'border-maroon font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink')}
+            className={cx('-mb-px min-h-11 border-b-2 text-[15px] transition-colors duration-150 ease-out', on ? 'border-ink font-bold text-ink' : 'border-transparent font-medium text-ink-soft hover:text-ink')}
           >
             {o.label}
           </button>

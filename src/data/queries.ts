@@ -165,3 +165,26 @@ export function monthLabel(isoMonth: string) {
   const [y, m] = isoMonth.split('-').map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
+
+// ── Rank and taste match (feed meta line) ──────────────────────────────────
+
+/** Where a place sits in someone's own list: best score first, newest breaks ties. */
+export function rankOf(ratings: Rating[], userId: string, restaurantId: string): { rank: number; total: number } | undefined {
+  const mine = ratings.filter((r) => r.userId === userId).sort((a, b) => b.score - a.score || b.createdAt.localeCompare(a.createdAt));
+  const i = mine.findIndex((r) => r.restaurantId === restaurantId);
+  return i < 0 ? undefined : { rank: i + 1, total: mine.length };
+}
+
+/**
+ * How closely two people's taste lines up, 0–100. Uses only places both have rated:
+ * 100 means identical scores, 0 means as far apart as the 1–5 scale allows.
+ * Undefined until they share at least two places, so a single overlap can't claim 100%.
+ */
+export function tasteMatch(ratings: Rating[], a: string, b: string): number | undefined {
+  if (a === b) return undefined;
+  const theirs = new Map(ratings.filter((r) => r.userId === b).map((r) => [r.restaurantId, r.score]));
+  const diffs = ratings.filter((r) => r.userId === a && theirs.has(r.restaurantId)).map((r) => Math.abs(r.score - theirs.get(r.restaurantId)!));
+  if (diffs.length < 2) return undefined;
+  const mean = diffs.reduce((s, d) => s + d, 0) / diffs.length;
+  return Math.round(100 * (1 - mean / 4));
+}

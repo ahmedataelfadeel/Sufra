@@ -8,30 +8,42 @@
   --color-*: initial;
   --color-transparent: transparent;
   --color-white: #ffffff;
-  --color-paper: #fbf7f1;
+  /* Neutrals (restyle, Nov 2026): white page, warm-grey surfaces, one border colour. */
+  --color-paper: #ffffff;
   --color-card: #ffffff;
-  --color-sunken: #f3ece2;
-  --color-line: #e8ddcf;
-  --color-line-strong: #d8c9b6;
-  --color-ink: #231713;
-  --color-ink-soft: #5b4a40;
-  --color-muted: #736256; /* 4.7:1 or better on every surface */
-  --color-faint: #b5a698; /* strokes and fills only, never text */
-  --color-maroon: #7c2d1e;
-  --color-maroon-deep: #5e2116;
-  --color-maroon-tint: #f4e4de;
-  --color-ochre: #b9852b; /* fills and rings only */
-  --color-ochre-tint: #f6ebd6;
-  --color-ochre-deep: #7a5716;
-  --color-olive: #5f6b3a;
-  --color-olive-tint: #e9ecdd;
+  --color-sunken: #f5f4f2; /* chips, inputs, quiet panels */
+  --color-photo: #eceae6; /* empty photo slot */
+  --color-line: #e7e5e2;
+  --color-line-strong: #e7e5e2;
+  --color-ink: #1a1918;
+  --color-ink-soft: #6b6864;
+  --color-muted: #6b6864;
+  --color-faint: #b9b5b0; /* strokes only, never text */
+  /* Brand rust: logo, text links and the centre + button. Nothing else. */
+  --color-maroon: #7a2e1d;
+  --color-maroon-deep: #5e2216;
+  --color-maroon-tint: #f5f4f2; /* retired as a tint: maps to the neutral surface */
+  /* Score scale: ring/fill + text that passes on white. */
+  --color-great: #2f7a52;
+  --color-great-ink: #1e5e3c;
+  --color-fine: #c98a1b;
+  --color-fine-ink: #7a5205;
+  --color-low: #b4472f;
+  --color-low-ink: #8e3624;
+  /* Legacy names other screens still use, pointed at the new scale. */
+  --color-ochre: #c98a1b;
+  --color-ochre-tint: #f5f4f2;
+  --color-ochre-deep: #7a5205;
+  --color-olive: #2f7a52;
+  --color-olive-tint: #f5f4f2;
 
   /* 4px base: p-1 = 4, p-2 = 8, p-3 = 12, p-4 = 16, p-5 = 20, p-6 = 24, p-8 = 32, p-12 = 48 */
   --spacing: 4px;
 
   --font-*: initial;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-display: var(--font-hanken), system-ui, sans-serif;
+  --font-arabic: var(--font-reem), var(--font-hanken), sans-serif;
 
   /* Six sizes, each a job (DESIGN.md section 2). */
   --text-*: initial;
@@ -56,7 +68,7 @@
   --radius-*: initial;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 14px; /* cards and photos */
   --radius-full: 9999px;
 
   --shadow-*: initial;
@@ -95,12 +107,19 @@
   &:active { transform: scale(0.97); }
 }
 
+/* Small label. Sentence case, no tracking: no all-caps labels anywhere. */
 @utility eyebrow {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
+}
+
+/* Section titles: sentence case, 17/700. */
+@utility section-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
 @utility no-scrollbar {

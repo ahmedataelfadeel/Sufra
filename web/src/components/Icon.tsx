@@ -8,7 +8,7 @@
 export type IconName =
   | 'feed' | 'search' | 'plus' | 'lists' | 'person' | 'heart' | 'heartFill' | 'comment'
   | 'bookmark' | 'bookmarkFill' | 'check' | 'x' | 'pin' | 'chevronRight' | 'chevronLeft'
-  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star';
+  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star' | 'bell' | 'home';
 
 type Props = { name: IconName; size?: number; color?: string; strokeWidth?: number; className?: string };
 
@@ -29,6 +29,15 @@ function render(name: IconName, p: object, c: string) {
         <>
           <circle cx={12} cy={12} r={8.5} {...p} />
           <circle cx={12} cy={12} r={4} {...p} />
+        </>
+      );
+    case 'home':
+      return <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" {...p} />;
+    case 'bell':
+      return (
+        <>
+          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" {...p} />
+          <path d="M10 20.5a2.2 2.2 0 0 0 4 0" {...p} />
         </>
       );
     case 'search':
