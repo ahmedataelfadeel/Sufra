@@ -8,10 +8,11 @@ import { T, Tap } from '../../components/ui';
 import { useStore } from '../../data/store';
 import { color, font, space } from '../../theme';
 
+// Feed, Lists, [Rank], Explore, You
 const items: { name: string; label: string; icon: IconName }[] = [
   { name: 'index', label: 'Feed', icon: 'home' },
-  { name: 'explore', label: 'Explore', icon: 'search' },
   { name: 'lists', label: 'Lists', icon: 'lists' },
+  { name: 'explore', label: 'Explore', icon: 'search' },
   { name: 'me', label: 'You', icon: 'person' },
 ];
 
@@ -50,11 +51,14 @@ function TabBar({ state, navigateToTab }: { state: { index: number; routes: { na
   return (
     <View style={{ flexDirection: 'row', backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: Math.max(insets.bottom, space.sm) }}>
       {items.slice(0, 2).map(tab)}
-      <View style={{ flex: 1, alignItems: 'center', paddingTop: 8 }}>
-        <Tap haptic onPress={() => router.push('/rate')} accessibilityLabel="Rate a place" style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
+      <Tap haptic onPress={() => router.push('/rate')} accessibilityLabel="Rank a place" style={{ flex: 1, alignItems: 'center', paddingTop: 6 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="plus" size={22} color={color.white} strokeWidth={2.2} />
-        </Tap>
-      </View>
+        </View>
+        <T v="caption" style={{ marginTop: 2, fontSize: 11, lineHeight: 14, fontFamily: font.medium, color: color.inkSoft }}>
+          Rank
+        </T>
+      </Tap>
       {items.slice(2).map(tab)}
     </View>
   );

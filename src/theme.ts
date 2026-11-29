@@ -1,10 +1,11 @@
-// Sufra design tokens (restyle, Nov 2026). White page, warm-grey surfaces, one border colour.
-// Brand rust is only for the logo, text links and the centre + button.
+// Sufra design tokens (Beli-style restyle, Nov 2026). Mostly white, ONE accent: Sufra rust,
+// for the logo, quick-action pills, score rings, links and the centre + button. Photos are
+// the only other colour on screen.
 
 export const color = {
   paper: '#FFFFFF',
   card: '#FFFFFF',
-  sunken: '#F5F4F2', // chips, inputs, quiet panels
+  sunken: '#F3F2F0', // search field, chips, quiet panels
   photo: '#ECEAE6', // empty photo slot
   line: '#E7E5E2',
   lineStrong: '#E7E5E2',
@@ -18,20 +19,19 @@ export const color = {
   maroonDeep: '#5E2216',
   maroonTint: '#F5F4F2', // retired tint: maps to the neutral surface
 
-  // Score scale
-  great: '#2F7A52',
-  greatInk: '#1E5E3C',
-  fine: '#C98A1B',
-  fineInk: '#7A5205',
-  low: '#B4472F',
-  lowInk: '#8E3624',
-
-  // Legacy names, pointed at the new scale
-  ochre: '#C98A1B',
-  ochreDeep: '#7A5205',
-  ochreTint: '#F5F4F2',
-  olive: '#2F7A52',
-  oliveTint: '#F5F4F2',
+  // No status colours: every legacy accent name points at rust or neutrals.
+  great: '#7A2E1D',
+  greatInk: '#7A2E1D',
+  fine: '#7A2E1D',
+  fineInk: '#7A2E1D',
+  low: '#7A2E1D',
+  lowInk: '#7A2E1D',
+  ochre: '#7A2E1D',
+  ochreDeep: '#1A1918',
+  ochreTint: '#F3F2F0',
+  olive: '#1A1918',
+  oliveTint: '#F3F2F0',
+  avatar: '#ECEAE6', // neutral avatar fill, no per-person tints
 
   white: '#FFFFFF',
 } as const;
@@ -57,10 +57,7 @@ export type Tier = 'great' | 'fine' | 'low';
 /** Score scale: great 4.5+, fine 3.0–4.4, low under 3. */
 export const scoreTier = (score: number): Tier => (score >= 4.5 ? 'great' : score >= 3 ? 'fine' : 'low');
 
-/** Ring (white circle, coloured ring) by default; solid fills by tier. White on amber is 2.6:1, so fine uses dark text. */
-export function scoreTone(score: number, solid?: boolean) {
-  const t = scoreTier(score);
-  const ring = { great: color.great, fine: color.fine, low: color.low }[t];
-  if (solid) return { fg: t === 'fine' ? color.ink : color.white, bg: ring, ring };
-  return { fg: { great: color.greatInk, fine: color.fineInk, low: color.lowInk }[t], bg: color.white, ring };
+/** Every score is the same: a white circle with a 2px rust ring and a rust number. */
+export function scoreTone(_score: number, _solid?: boolean) {
+  return { fg: color.maroon, bg: color.white, ring: color.maroon };
 }

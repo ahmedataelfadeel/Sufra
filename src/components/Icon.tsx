@@ -8,7 +8,7 @@ import { color } from '../theme';
 export type IconName =
   | 'feed' | 'search' | 'plus' | 'lists' | 'person' | 'heart' | 'heartFill' | 'comment'
   | 'bookmark' | 'bookmarkFill' | 'check' | 'x' | 'pin' | 'chevronRight' | 'chevronLeft'
-  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star' | 'bell' | 'home';
+  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star' | 'bell' | 'home' | 'menu' | 'trend' | 'navigate';
 
 type Props = { name: IconName; size?: number; color?: string; strokeWidth?: number };
 
@@ -31,6 +31,12 @@ function render(name: IconName, p: object, c: string) {
           <Circle cx={12} cy={12} r={4} {...p} />
         </>
       );
+    case 'menu':
+      return <Path d="M4 7h16M4 12h16M4 17h16" {...p} />;
+    case 'trend':
+      return <Path d="M3.5 16.5 9 11l4 4 7.5-7.5M15 7.5h5.5V13" {...p} />;
+    case 'navigate':
+      return <Path d="M20 4 4 10.5l7 2.5 2.5 7z" {...p} />;
     case 'home':
       return <Path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" {...p} />;
     case 'bell':

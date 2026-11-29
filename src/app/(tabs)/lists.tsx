@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +15,9 @@ type Tab = 'been' | 'want' | 'board';
 export default function Lists() {
   const insets = useSafeAreaInsets();
   const { ratings, me, wantToTry, restaurant, follows, user } = useStore();
-  const [tab, setTab] = useState<Tab>('been');
+  const params = useLocalSearchParams<{ tab?: Tab }>();
+  const [tab, setTab] = useState<Tab>(params.tab ?? 'been');
+  useEffect(() => { if (params.tab) setTab(params.tab); }, [params.tab]);
 
   const been = useMemo(
     () => ratings.filter((r) => r.userId === me.id).sort((a, b) => b.score - a.score || b.createdAt.localeCompare(a.createdAt)),

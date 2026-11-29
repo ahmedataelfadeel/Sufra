@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,6 +31,10 @@ const PAGE = 40;
 export default function Explore() {
   const insets = useSafeAreaInsets();
   const { restaurants, stats } = useStore();
+  const params = useLocalSearchParams<{ focus?: string }>();
+  const input = useRef<{ focus: () => void } | null>(null);
+  // The feed's search bar opens Explore with the field focused.
+  useEffect(() => { if (params.focus) setTimeout(() => input.current?.focus(), 50); }, [params.focus]);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<Set<HalalFilter>>(new Set());
   const [view, setView] = useState<'list' | 'map'>('list');
@@ -83,6 +88,7 @@ export default function Explore() {
         >
           <Icon name="search" size={18} color={color.muted} />
           <TextInput
+            ref={input as never}
             value={q}
             onChangeText={setQ}
             placeholder="Search a dish, like “birria”"

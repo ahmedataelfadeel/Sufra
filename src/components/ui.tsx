@@ -86,7 +86,7 @@ export function Tap({
 
 export function Score({ value, size = 'md', label, solid }: { value: number; size?: 'sm' | 'md' | 'lg'; label?: string; solid?: boolean }) {
   const tone = scoreTone(value, solid);
-  const d = size === 'lg' ? 64 : size === 'md' ? 44 : 34;
+  const d = size === 'lg' ? 64 : size === 'md' ? 42 : 34;
   const fs = size === 'lg' ? 24 : size === 'md' ? 15 : 13;
   return (
     <View style={{ alignItems: 'center' }}>
@@ -125,14 +125,14 @@ export function Avatar({ user, size = 36, ring }: { user: User; size?: number; r
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: user.tint,
+        backgroundColor: color.avatar,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: ring ? 2 : 0,
         borderColor: color.paper,
       }}
     >
-      <RNText style={{ fontFamily: font.semibold, fontSize: size * 0.38, color: color.ink, opacity: 0.85 }}>{initials}</RNText>
+      <RNText style={{ fontFamily: font.semibold, fontSize: size * 0.38, color: color.inkSoft }}>{initials}</RNText>
     </View>
   );
 }
@@ -153,7 +153,7 @@ export function AvatarStack({ users, size = 22 }: { users: User[]; size?: number
 
 export function Tag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'maroon' | 'olive' | 'ochre' }) {
   // Neutral chips; only warnings keep a colour, in the text.
-  const fg = { neutral: color.inkSoft, maroon: color.inkSoft, olive: color.greatInk, ochre: color.fineInk }[tone];
+  const fg = color.inkSoft; void tone;
   return (
     <View style={{ backgroundColor: color.sunken, height: 28, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.pill }}>
       <RNText style={{ fontFamily: font.medium, fontSize: 13, color: fg }}>{children}</RNText>
