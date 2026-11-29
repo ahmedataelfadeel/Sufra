@@ -1,16 +1,24 @@
 export type Slaughter = 'hand' | 'machine';
 
+/** `null` means we haven't confirmed it yet. Never guess. */
 export type HalalInfo = {
-  /** How the listing got onto Sufra. Nothing else is ever listed. */
-  path: 'certified' | 'team';
+  /**
+   * certified: a named certifier approved it.
+   * team: the Sufra team confirmed it with the restaurant.
+   * listed: the restaurant says it's fully halal (public listings); Sufra
+   *         hasn't verified it yet. Every launch listing starts here.
+   */
+  path: 'certified' | 'team' | 'listed';
   certifier?: string;
-  /** ISO month, e.g. "2026-11" */
+  /** ISO month the info was last checked, e.g. "2026-11" */
   verifiedAt: string;
-  zabiha: boolean;
-  slaughter: Slaughter;
-  servesAlcohol: boolean;
-  servesPork: boolean;
+  zabiha: boolean | null;
+  slaughter: Slaughter | null;
+  servesAlcohol: boolean | null;
+  servesPork: boolean | null;
   note?: string;
+  /** Where the halal info comes from. */
+  source: { label: string; url: string };
 };
 
 export type Restaurant = {
@@ -60,4 +68,4 @@ export type Comment = {
   createdAt: string;
 };
 
-export type HalalFilter = 'zabiha' | 'nonZabiha' | 'hand' | 'machine' | 'noAlcohol' | 'noPork' | 'certified';
+export type HalalFilter = 'zabiha' | 'nonZabiha' | 'hand' | 'machine' | 'noAlcohol' | 'noPork';

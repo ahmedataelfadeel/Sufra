@@ -16,7 +16,7 @@ type State = {
   wantToTry: Record<string, string[]>;
 };
 
-const KEY = 'sufra:v1';
+const KEY = 'sufra:v2';
 const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry };
 
 // The demo pins "you" to the middle of campus so distances read sensibly.
@@ -159,15 +159,15 @@ export function useStore() {
 
 // ── Queries ────────────────────────────────────────────────────────────────
 
+// Filters only match facts we've confirmed: an unknown never passes a filter.
 export function matchesFilters(r: Restaurant, filters: Set<HalalFilter>) {
   const h = r.halal;
-  if (filters.has('zabiha') && !h.zabiha) return false;
-  if (filters.has('nonZabiha') && h.zabiha) return false;
+  if (filters.has('zabiha') && h.zabiha !== true) return false;
+  if (filters.has('nonZabiha') && h.zabiha !== false) return false;
   if (filters.has('hand') && h.slaughter !== 'hand') return false;
   if (filters.has('machine') && h.slaughter !== 'machine') return false;
-  if (filters.has('noAlcohol') && h.servesAlcohol) return false;
-  if (filters.has('noPork') && h.servesPork) return false;
-  if (filters.has('certified') && h.path !== 'certified') return false;
+  if (filters.has('noAlcohol') && h.servesAlcohol !== false) return false;
+  if (filters.has('noPork') && h.servesPork !== false) return false;
   return true;
 }
 

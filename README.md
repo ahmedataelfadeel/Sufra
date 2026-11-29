@@ -12,12 +12,14 @@ Built by Muslim Tech Collaborative @ USC for the MTC build round (Demo Day: Dec 
 
 - **Friends feed**: who rated what, their notes and dish, halal tags, likes, comments, "want to try" bookmarks. Plus a strip of places several friends hit this week. Toggle to **Everyone** for the community feed.
 - **Explore**: search by dish ("birria", not "halal birria"), filter by zabiha / non-zabiha, hand / machine slaughter, no alcohol, no pork, certified only. Ranked list or map.
-- **Restaurant page**: friends' score first, then everyone's, then yours. A "How it's halal" panel with the certifier (or team verification), last-checked date, zabiha, slaughter method, alcohol and pork.
+- **Restaurant page**: friends' score first, then everyone's, then yours. A "How it's halal" panel: who says it's halal, when it was checked, zabiha, slaughter method, alcohol, pork, and a link to the source.
 - **Rate**: 1–5 in half steps, what you ordered, notes for friends, a photo. Posts to the feed.
 - **Lists**: Been (ranked by your scores), Want to try, and a leaderboard of the people you follow.
 - **Profiles**: top spots, recent ratings, follow / unfollow.
 
-> All restaurants, certifiers and reviews in `src/data/seed.ts` are **sample data** for the demo. Replace them with real verified listings before launch.
+> **Data:** the 15 restaurants in `src/data/seed.ts` are real LA spots that publicly say they're fully halal. Each one links its source (Zabihah, Discover LA, Secret LA). Facts a source doesn't state (zabiha, slaughter method, alcohol) show as "Not confirmed yet" and never pass a filter. None are Sufra-verified yet, so they're marked "Sufra check pending"; the team should call each one before launch. Map pins are approximate.
+>
+> The people, ratings and reviews are **demo content** written for Demo Day, not real customer reviews.
 
 ## Run it
 

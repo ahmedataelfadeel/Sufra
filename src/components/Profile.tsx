@@ -118,7 +118,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
         <View style={{ paddingHorizontal: space.lg, marginTop: space.xxl, gap: space.sm }}>
           <Divider />
           <T v="caption" style={{ marginTop: space.md }}>
-            Restaurants, certifiers and reviews in this build are sample data for the MTC demo.
+            Restaurants are real LA spots with sourced halal info. People, ratings and reviews are demo content for the MTC demo.
           </T>
           <T v="caption" style={{ color: color.maroon, fontFamily: font.semibold }} onPress={reset}>
             Reset demo data

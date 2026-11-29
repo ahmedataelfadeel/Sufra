@@ -54,7 +54,7 @@ export default function RestaurantScreen() {
           <View style={{ flexDirection: 'row', marginTop: space.xl, gap: space.md }}>
             <ScoreBlock label="Friends" value={st.friendAvg} sub={st.friendCount ? `${st.friendCount} ${st.friendCount === 1 ? 'rating' : 'ratings'}` : 'None yet'} />
             <ScoreBlock label="Everyone" value={st.count ? st.avg : undefined} sub={`${st.count} ${st.count === 1 ? 'rating' : 'ratings'}`} />
-            <ScoreBlock label="You" value={mine?.score} sub={mine ? timeAgo(mine.createdAt) + ' ago' : 'Not yet'} />
+            <ScoreBlock label="You" value={mine?.score} sub={mine ? (/^\d/.test(timeAgo(mine.createdAt)) ? `${timeAgo(mine.createdAt)} ago` : timeAgo(mine.createdAt)) : 'Not yet'} />
           </View>
 
           <T v="title" style={{ marginTop: space.xxl, marginBottom: space.md }}>
@@ -75,6 +75,9 @@ export default function RestaurantScreen() {
 
         <Section title="Friends who’ve been" ratings={friends} empty="None of your friends have rated this yet. Be the first." />
         <Section title="From the community" ratings={community} empty="No community reviews yet." />
+        <T v="caption" style={{ paddingHorizontal: space.lg, marginTop: space.xl }}>
+          Ratings and reviews in this build are demo content, not real customer reviews.
+        </T>
       </ScrollView>
 
       {/* floating back button over the hero */}

@@ -12,8 +12,9 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
--- A restaurant only exists here if it's certified or team-verified.
-create type halal_path as enum ('certified', 'team');
+-- certified: named certifier. team: Sufra team confirmed it. listed: the
+-- restaurant publicly says it's fully halal, Sufra check pending.
+create type halal_path as enum ('certified', 'team', 'listed');
 create type slaughter as enum ('hand', 'machine');
 
 create table public.restaurants (
@@ -31,11 +32,14 @@ create table public.restaurants (
   halal_path halal_path not null,
   certifier text,
   verified_at date not null,
-  zabiha boolean not null,
-  slaughter slaughter not null,
-  serves_alcohol boolean not null,
-  serves_pork boolean not null default false,
+  -- NULL = not confirmed yet. Never guess these.
+  zabiha boolean,
+  slaughter slaughter,
+  serves_alcohol boolean,
+  serves_pork boolean,
   halal_note text,
+  source_label text not null,
+  source_url text not null,
 
   constraint certifier_named check (halal_path <> 'certified' or certifier is not null)
 );

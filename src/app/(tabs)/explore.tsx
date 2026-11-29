@@ -17,10 +17,9 @@ const FILTERS: { key: HalalFilter; label: string; excludes?: HalalFilter }[] = [
   { key: 'machine', label: 'Machine-slaughtered', excludes: 'hand' },
   { key: 'noAlcohol', label: 'No alcohol' },
   { key: 'noPork', label: 'No pork' },
-  { key: 'certified', label: 'Certified only' },
 ];
 
-const SUGGESTIONS = ['birria', 'biryani', 'shawarma', 'wings', 'kunafa', 'chai'];
+const SUGGESTIONS = ['birria', 'biryani', 'shawarma', 'dumplings', 'burger', 'koobideh'];
 
 type Sort = 'top' | 'near';
 
