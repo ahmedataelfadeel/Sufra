@@ -9,7 +9,14 @@ const out = process.argv[2] ?? 'dist-preview/index.html';
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 
 const scripts = [...html.matchAll(/<script src="([^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
-const js = scripts.map((src) => fs.readFileSync(path.join(dist, src)).toString('utf8').replace(/<\/script/gi, '<\\/script'));
+// Images the bundle points at (dish photos) go inline as data URIs, so the page needs no other files.
+const MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
+const inlineAssets = (code) =>
+  code.replace(/"(\/assets\/[^"]+\.(webp|png|jpg))"/g, (m, url, ext) => {
+    const file = path.join(dist, url);
+    return fs.existsSync(file) ? `"data:${MIME[ext]};base64,${fs.readFileSync(file).toString('base64')}"` : m;
+  });
+const js = scripts.map((src) => inlineAssets(fs.readFileSync(path.join(dist, src)).toString('utf8')).replace(/<\/script/gi, '<\\/script'));
 
 const FONTS = ['Figtree_400Regular', 'Figtree_500Medium', 'Figtree_600SemiBold', 'Figtree_700Bold', 'Figtree_800ExtraBold', 'ReemKufi_700Bold', 'IBMPlexMono_400Regular', 'IBMPlexMono_600SemiBold', 'ArchivoCondensed_800'];
 const findFont = (name) => {

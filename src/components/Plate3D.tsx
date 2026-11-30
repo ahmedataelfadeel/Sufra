@@ -6,14 +6,17 @@ import Animated from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { CSS_EASE_OUT } from '../motion';
-import { FoodArt, Leftovers, type Dish } from './FoodArt';
+import { Image } from 'expo-image';
+
+import type { DishPhoto } from '../data/dishPhotos';
 import { Photo } from './ui';
 
 const GLAZE = '#F6F2EC';
 
 /**
- * `dish` draws the food when there's no photo. `empty` clears the plate: the food goes, a
- * smear and crumbs are left, and the fork and knife are laid across it.
+ * `uri` is the user's own photo of the meal; `photo` is a real photo of the dish to use when
+ * they haven't taken one. `empty` clears the plate: the food goes, a faint wipe of sauce is
+ * left, and the fork and knife are laid across it.
  */
 export function Plate3D({
   size,
@@ -21,7 +24,7 @@ export function Plate3D({
   alt,
   tilt = 0,
   lift = 0,
-  dish,
+  photo,
   seed = '',
   empty = false,
 }: {
@@ -30,7 +33,7 @@ export function Plate3D({
   alt: string;
   tilt?: number;
   lift?: number;
-  dish?: Dish;
+  photo?: DishPhoto;
   seed?: string;
   empty?: boolean;
 }) {
@@ -76,13 +79,22 @@ export function Plate3D({
           <Circle cx={r} cy={r} r={well} fill={GLAZE} />
         </Svg>
         <View style={{ position: 'absolute', left: r - well, top: r - well, width: well * 2, height: well * 2, borderRadius: well, overflow: 'hidden', backgroundColor: GLAZE }}>
-          {dish ? (
-            <Animated.View style={[{ position: 'absolute' }, fade(empty)]}>
-              <Leftovers dish={dish} seed={seed} size={well * 2} />
+          {uri || photo ? (
+            // What's left: the meal's own colours, blurred and faded to a wipe of sauce.
+            <Animated.View style={[{ position: 'absolute', left: well * 0.2, top: well * 0.3 }, fade(empty)]}>
+              <Image source={uri ? { uri } : photo!.src} blurRadius={well / 5} style={{ width: well * 1.4, height: well * 1.2, borderRadius: well, opacity: 0.16 }} contentFit="cover" />
             </Animated.View>
           ) : null}
           <Animated.View style={[{ position: 'absolute' }, fade(!empty, empty ? 0.86 : 1)]} accessibilityLabel={alt}>
-            {uri ? <Photo uri={uri} width={well * 2} height={well * 2} alt={alt} /> : dish ? <FoodArt dish={dish} seed={seed} size={well * 2} /> : null}
+            {uri ? (
+              <Photo uri={uri} width={well * 2} height={well * 2} alt={alt} />
+            ) : photo ? (
+              // Zoomed into the food, past the edge of the plate it was photographed on, and
+              // turned per meal so two plates of the same dish don't look identical.
+              <View style={{ width: well * 2, height: well * 2, transform: [{ rotate: turn(seed).rotate }, { scaleX: 1.4 * turn(seed).flip }, { scaleY: 1.4 }] }}>
+                <Image source={photo.src} accessibilityLabel={alt} style={{ width: well * 2, height: well * 2 }} contentFit="cover" />
+              </View>
+            ) : null}
           </Animated.View>
         </View>
         <Svg width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
@@ -110,6 +122,16 @@ export function Plate3D({
       </View>
     </View>
   );
+}
+
+/** A fixed turn and flip per meal, from its id. */
+function turn(seed: string) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0x45d9f3b) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  return { rotate: `${h % 360}deg`, flip: (h >>> 11) & 1 ? -1 : 1 };
 }
 
 function fade(on: boolean, scale = 1) {

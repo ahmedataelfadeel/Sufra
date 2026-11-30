@@ -14,9 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '../components/Icon';
-import { dishFor } from '../components/FoodArt';
 import { Plate3D } from '../components/Plate3D';
 import { Avatar, T, Tap } from '../components/ui';
+import { credit, dishPhoto } from '../data/dishPhotos';
 import { monthName, type Recap } from '../data/recap';
 import type { Rating, Restaurant } from '../data/types';
 import { useMyRecap } from '../data/useRecap';
@@ -245,6 +245,17 @@ const Say = ({ children, color: c, u }: { children: ReactNode; color: string; u:
   <T style={{ fontFamily: font.semibold, fontSize: 16 * u, lineHeight: 22 * u, color: c }}>{children}</T>
 );
 
+/** Credit for a stand-in dish photo, small along the bottom edge. Nothing when it's the user's own photo. */
+function PhotoCredit({ rating, motif, color: c, u }: { rating: Rating; motif?: Restaurant['motif']; color: string; u: number }) {
+  const photo = rating.photoUri ? undefined : dishPhoto(rating.dish, motif);
+  if (!photo) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 10 * u, alignItems: 'center', opacity: 0.7 }}>
+      <Mono color={c} size={8.5 * u}>{credit(photo)}</Mono>
+    </View>
+  );
+}
+
 // ── The table ───────────────────────────────────────────────────────────────
 
 // Where the other plates sit around the #1, as fractions of the table area: x, y (centres), size.
@@ -300,7 +311,7 @@ function YourTable(props: {
               size={size}
               uri={s.rating!.photoUri}
               alt={`${s.rating!.dish ?? 'A plate'} from ${name}`}
-              dish={dishFor(s.rating!.dish, place.motif)}
+              photo={dishPhoto(s.rating!.dish, place.motif)}
               seed={s.rating!.id}
               empty={eaten}
               tilt={isLifting ? 0 : 30}
@@ -383,7 +394,7 @@ function TopPlate({ r, w, h, u }: { r: Recap; w: number; h: number; u: number })
         <LabelStrip text="Your #1 plate" bg={C.ink} fg={C.saffron} tilt={3} size={Math.round(w * 0.09)} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2, left: w * 0.06 }}>
-        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} dish={dishFor(r.top.rating.dish, p.motif)} seed={r.top.rating.id} />
+        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} photo={dishPhoto(r.top.rating.dish, p.motif)} seed={r.top.rating.id} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2 + size * 0.68, right: w * 0.05 }}>
         <PlaceCard tilt={-5} width={w * 0.64}>
@@ -406,6 +417,7 @@ function TopPlate({ r, w, h, u }: { r: Recap; w: number; h: number; u: number })
           <Say color={C.ink} u={u}>It beat the other {count(r.places - 1, 'spot')} you tried this month.</Say>
         </View>
       ) : null}
+      <PhotoCredit rating={r.top.rating} motif={p.motif} color={C.ink} u={u} />
     </View>
   );
 }
@@ -643,7 +655,7 @@ function Meal({ r, rating, n, total, bg, w, h, u }: { r: Recap; rating: Rating; 
         <LabelStrip text={`Plate ${n} of ${total}`} bg={onRust ? C.saffron : C.ink} fg={onRust ? C.ink : C.saffron} tilt={n % 2 ? -3 : 4} size={Math.round(w * 0.08)} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2, right: w * 0.04 }}>
-        <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} dish={dishFor(rating.dish, p.motif)} seed={rating.id} />
+        <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} photo={dishPhoto(rating.dish, p.motif)} seed={rating.id} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2 + size * 0.7, left: w * 0.06 }}>
         <PlaceCard tilt={n % 2 ? 4 : -4} width={w * 0.72}>
@@ -675,6 +687,7 @@ function Meal({ r, rating, n, total, bg, w, h, u }: { r: Recap; rating: Rating; 
           <Say color={onRust ? C.white : C.ink} u={u}>“{rating.review}”</Say>
         </View>
       ) : null}
+      <PhotoCredit rating={rating} motif={p.motif} color={onRust ? C.white : C.ink} u={u} />
     </View>
   );
 }
