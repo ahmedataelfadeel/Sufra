@@ -11,9 +11,10 @@ const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script src="([^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
 const js = scripts.map((src) => fs.readFileSync(path.join(dist, src)).toString('utf8').replace(/<\/script/gi, '<\\/script'));
 
-const FONTS = ['Figtree_400Regular', 'Figtree_500Medium', 'Figtree_600SemiBold', 'Figtree_700Bold', 'Figtree_800ExtraBold', 'ReemKufi_700Bold'];
+const FONTS = ['Figtree_400Regular', 'Figtree_500Medium', 'Figtree_600SemiBold', 'Figtree_700Bold', 'Figtree_800ExtraBold', 'ReemKufi_700Bold', 'IBMPlexMono_400Regular', 'IBMPlexMono_600SemiBold', 'ArchivoCondensed_800'];
 const findFont = (name) => {
-  const pkg = name.startsWith('Reem') ? 'reem-kufi' : 'figtree';
+  if (name === 'ArchivoCondensed_800') return 'assets/fonts/ArchivoCondensed_800.ttf';
+  const pkg = name.startsWith('Reem') ? 'reem-kufi' : name.startsWith('IBMPlexMono') ? 'ibm-plex-mono' : 'figtree';
   const dir = path.join('node_modules/@expo-google-fonts', pkg, name.replace(/^[A-Za-z]+_/, ''));
   return path.join(dir, `${name}.ttf`);
 };

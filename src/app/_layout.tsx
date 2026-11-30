@@ -6,6 +6,7 @@ import {
   Figtree_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/figtree";
+import { IBMPlexMono_400Regular, IBMPlexMono_600SemiBold } from "@expo-google-fonts/ibm-plex-mono";
 import { ReemKufi_700Bold } from "@expo-google-fonts/reem-kufi";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
@@ -33,6 +34,10 @@ export default function RootLayout() {
     Figtree_700Bold,
     Figtree_800ExtraBold,
     ReemKufi_700Bold,
+    IBMPlexMono_400Regular,
+    IBMPlexMono_600SemiBold,
+    // Archivo at 75% width, weight 800, cut from the variable font (assets/fonts).
+    ArchivoCondensed_800: require("../../assets/fonts/ArchivoCondensed_800.ttf"),
   });
 
   const { width } = useWindowDimensions();

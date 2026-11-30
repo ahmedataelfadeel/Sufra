@@ -46,6 +46,10 @@ export const font = {
   bold: 'Figtree_700Bold',
   extrabold: 'Figtree_800ExtraBold',
   arabic: 'ReemKufi_700Bold',
+  /** Archivo, 75% width, 800. Big numbers, names and label strips, always uppercase. */
+  archivo: 'ArchivoCondensed_800',
+  mono: 'IBMPlexMono_400Regular',
+  monoBold: 'IBMPlexMono_600SemiBold',
 } as const;
 
 // See DESIGN.md. 4px base, 8px rhythm.
