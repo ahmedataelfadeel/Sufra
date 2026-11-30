@@ -58,7 +58,9 @@ export function Plate3D({
           opacity: 0.85 - lift / 60,
         }}
       />
-      <View style={{ width: size, height: size, transform: [{ perspective: size * 4 }, { rotateX: `${tilt}deg` }] }}>
+      <View style={{ width: size, height: size, transform: [{ perspective: size * 2.4 }, { rotateX: `${tilt}deg` }] }}>
+        {/* The plate's side: a darker disc just below it, so the plate has thickness when tilted. */}
+        <View style={{ position: 'absolute', left: size * 0.01, top: size * 0.035, width: size * 0.98, height: size * 0.98, borderRadius: size, backgroundColor: '#B9AFA4' }} />
         <Svg width={size} height={size} style={{ position: 'absolute' }}>
           <Defs>
             <RadialGradient id={`${id}rim`} cx="38%" cy="32%" r="75%">
@@ -85,16 +87,8 @@ export function Plate3D({
               <Image source={uri ? { uri } : photo!.src} blurRadius={well / 5} style={{ width: well * 1.4, height: well * 1.2, borderRadius: well, opacity: 0.16 }} contentFit="cover" />
             </Animated.View>
           ) : null}
-          <Animated.View style={[{ position: 'absolute' }, fade(!empty, empty ? 0.86 : 1)]} accessibilityLabel={alt}>
-            {uri ? (
-              <Photo uri={uri} width={well * 2} height={well * 2} alt={alt} />
-            ) : photo ? (
-              // Zoomed into the food, past the edge of the plate it was photographed on, and
-              // turned per meal so two plates of the same dish don't look identical.
-              <View style={{ width: well * 2, height: well * 2, transform: [{ rotate: turn(seed).rotate }, { scaleX: 1.4 * turn(seed).flip }, { scaleY: 1.4 }] }}>
-                <Image source={photo.src} accessibilityLabel={alt} style={{ width: well * 2, height: well * 2 }} contentFit="cover" />
-              </View>
-            ) : null}
+          <Animated.View style={[{ position: 'absolute', width: well * 2, height: well * 2 }, fade(!empty, empty ? 0.86 : 1)]} accessibilityLabel={alt}>
+            {uri || photo ? <Food uri={uri} photo={photo} seed={seed} well={well} id={id} alt={alt} /> : null}
           </Animated.View>
         </View>
         <Svg width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
@@ -121,6 +115,56 @@ export function Plate3D({
         </Animated.View>
       </View>
     </View>
+  );
+}
+
+/**
+ * The meal, plated: a mound of food a little smaller than the well so glaze shows around it,
+ * its edge feathered into the plate, lit from the top left so it reads as a heap rather than
+ * a flat print, and sitting in its own soft shadow.
+ */
+function Food({ uri, photo, seed, well, id, alt }: { uri?: string; photo?: DishPhoto; seed: string; well: number; id: string; alt: string }) {
+  const fr = well * 0.92;
+  const t = turn(seed);
+  const at = { position: 'absolute', left: well - fr, top: well - fr * 1.03, width: fr * 2, height: fr * 2, borderRadius: fr } as const;
+  return (
+    <>
+      {/* Contact shadow, pushed down and right, away from the light. */}
+      <View style={{ ...at, left: at.left + fr * 0.03, top: at.top + fr * 0.05, width: fr * 1.94, height: fr * 1.94, boxShadow: `${fr * 0.05}px ${fr * 0.09}px ${fr * 0.1}px rgba(60,35,15,0.45)` }} />
+      <View style={{ ...at, overflow: 'hidden' }}>
+        {uri ? (
+          <Photo uri={uri} width={fr * 2} height={fr * 2} alt={alt} />
+        ) : photo ? (
+          // Zoomed into the food, past the plate it was photographed on, and turned per meal so
+          // two plates of the same dish don't look identical.
+          <View style={{ width: fr * 2, height: fr * 2, transform: [{ rotate: t.rotate }, { scaleX: 1.5 * t.flip }, { scaleY: 1.5 }] }}>
+            <Image source={photo.src} accessibilityLabel={alt} style={{ width: fr * 2, height: fr * 2 }} contentFit="cover" />
+          </View>
+        ) : null}
+      </View>
+      <Svg width={fr * 2} height={fr * 2} style={{ position: 'absolute', left: at.left, top: at.top }} pointerEvents="none">
+        <Defs>
+          {/* Light on the top of the heap. */}
+          <RadialGradient id={`${id}hi`} cx="36%" cy="28%" r="55%">
+            <Stop offset="0" stopColor="#FFF8EC" stopOpacity="0.38" />
+            <Stop offset="1" stopColor="#FFF8EC" stopOpacity="0" />
+          </RadialGradient>
+          {/* Its sides falling away into shade, deeper at the bottom right. */}
+          <RadialGradient id={`${id}lo`} cx="42%" cy="38%" r="62%">
+            <Stop offset="0.55" stopColor="#1A0E05" stopOpacity="0" />
+            <Stop offset="1" stopColor="#1A0E05" stopOpacity="0.42" />
+          </RadialGradient>
+          {/* A soft, uneven edge where the food meets the plate. */}
+          <RadialGradient id={`${id}edge`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0.9" stopColor={GLAZE} stopOpacity="0" />
+            <Stop offset="1" stopColor={GLAZE} stopOpacity="0.55" />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={fr} cy={fr} r={fr} fill={`url(#${id}lo)`} />
+        <Circle cx={fr} cy={fr} r={fr} fill={`url(#${id}hi)`} />
+        <Circle cx={fr} cy={fr} r={fr} fill={`url(#${id}edge)`} />
+      </Svg>
+    </>
   );
 }
 

@@ -394,7 +394,7 @@ function TopPlate({ r, w, h, u }: { r: Recap; w: number; h: number; u: number })
         <LabelStrip text="Your #1 plate" bg={C.ink} fg={C.saffron} tilt={3} size={Math.round(w * 0.09)} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2, left: w * 0.06 }}>
-        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} photo={dishPhoto(r.top.rating.dish, p.motif)} seed={r.top.rating.id} />
+        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} photo={dishPhoto(r.top.rating.dish, p.motif)} seed={r.top.rating.id} tilt={24} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2 + size * 0.68, right: w * 0.05 }}>
         <PlaceCard tilt={-5} width={w * 0.64}>
@@ -655,7 +655,7 @@ function Meal({ r, rating, n, total, bg, w, h, u }: { r: Recap; rating: Rating; 
         <LabelStrip text={`Plate ${n} of ${total}`} bg={onRust ? C.saffron : C.ink} fg={onRust ? C.ink : C.saffron} tilt={n % 2 ? -3 : 4} size={Math.round(w * 0.08)} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2, right: w * 0.04 }}>
-        <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} photo={dishPhoto(rating.dish, p.motif)} seed={rating.id} />
+        <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} photo={dishPhoto(rating.dish, p.motif)} seed={rating.id} tilt={24} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2 + size * 0.7, left: w * 0.06 }}>
         <PlaceCard tilt={n % 2 ? 4 : -4} width={w * 0.72}>
