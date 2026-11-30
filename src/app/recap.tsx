@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '../components/Icon';
+import { dishFor } from '../components/FoodArt';
 import { Plate3D } from '../components/Plate3D';
 import { Avatar, T, Tap } from '../components/ui';
 import { monthName, type Recap } from '../data/recap';
@@ -104,7 +105,10 @@ export default function RecapScreen() {
     }, 340);
   };
   const next = () => {
-    if (!story) return openPlate((stories.find((s) => !seen.has(s.id)) ?? stories[0]).id);
+    if (!story) {
+      const nextUp = stories.find((s) => !seen.has(s.id));
+      return nextUp?.rating ? openPlate(nextUp.id) : show(nextUp?.id ?? 'share');
+    }
     if (idx < stories.length - 1) show(stories[idx + 1].id);
   };
   const back = () => {
@@ -277,20 +281,31 @@ function YourTable(props: {
 
   const plate = (s: Story, size: number, left: number, top: number, delay: number, tag?: ReactNode) => {
     const isLifting = lifting === s.id;
-    const name = restaurant(s.rating!.restaurantId).name;
+    const place = restaurant(s.rating!.restaurantId);
+    const name = place.name;
+    // Full until you open it; then it's eaten, and stays empty on the table.
+    const eaten = seen.has(s.id) || isLifting;
     return (
       <Animated.View key={s.id} style={[{ position: 'absolute', left, top, zIndex: isLifting ? 10 : 1 }, drop(reduced, delay)]}>
         <Tap onPress={() => onOpen(s.id)} accessibilityLabel={`Plate ${s.n}, ${name}${seen.has(s.id) ? ', opened' : ''}`}>
           <Animated.View
             style={{
               transform: [{ translateY: isLifting ? -size * 0.12 : 0 }, { scale: isLifting ? 1.14 : 1 }],
-              opacity: seen.has(s.id) && !isLifting ? 0.7 : 1,
-              transitionProperty: ['transform', 'opacity'],
+              transitionProperty: ['transform'],
               transitionDuration: 320,
               transitionTimingFunction: CSS_EASE_OUT,
             }}
           >
-            <Plate3D size={size} uri={s.rating!.photoUri} alt={`A plate from ${name}`} tilt={isLifting ? 0 : 30} lift={isLifting ? 14 : 0} />
+            <Plate3D
+              size={size}
+              uri={s.rating!.photoUri}
+              alt={`${s.rating!.dish ?? 'A plate'} from ${name}`}
+              dish={dishFor(s.rating!.dish, place.motif)}
+              seed={s.rating!.id}
+              empty={eaten}
+              tilt={isLifting ? 0 : 30}
+              lift={isLifting ? 14 : 0}
+            />
           </Animated.View>
         </Tap>
         {tag}
@@ -331,7 +346,7 @@ function YourTable(props: {
         </Arch>
         <View style={{ marginTop: space.md }}>
           <Mono color={C.white} size={13 * u}>
-            {opened === 0 ? 'Tap a plate. Each one tells you something →' : `${opened} of ${plated.length} plates opened · tap another →`}
+            {opened === 0 ? 'Tap a plate. Each one tells you something →' : opened === plated.length ? 'Clean plates. Swipe for your share card →' : `${opened} of ${plated.length} plates cleared · tap another →`}
           </Mono>
         </View>
       </View>
@@ -368,7 +383,7 @@ function TopPlate({ r, w, h, u }: { r: Recap; w: number; h: number; u: number })
         <LabelStrip text="Your #1 plate" bg={C.ink} fg={C.saffron} tilt={3} size={Math.round(w * 0.09)} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2, left: w * 0.06 }}>
-        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} />
+        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} dish={dishFor(r.top.rating.dish, p.motif)} seed={r.top.rating.id} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2 + size * 0.68, right: w * 0.05 }}>
         <PlaceCard tilt={-5} width={w * 0.64}>
@@ -628,7 +643,7 @@ function Meal({ r, rating, n, total, bg, w, h, u }: { r: Recap; rating: Rating; 
         <LabelStrip text={`Plate ${n} of ${total}`} bg={onRust ? C.saffron : C.ink} fg={onRust ? C.ink : C.saffron} tilt={n % 2 ? -3 : 4} size={Math.round(w * 0.08)} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2, right: w * 0.04 }}>
-        <Plate3D size={size} uri={rating.photoUri} alt={`A plate from ${p.name}`} />
+        <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} dish={dishFor(rating.dish, p.motif)} seed={rating.id} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2 + size * 0.7, left: w * 0.06 }}>
         <PlaceCard tilt={n % 2 ? 4 : -4} width={w * 0.72}>

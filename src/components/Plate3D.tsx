@@ -2,13 +2,38 @@
 // into the well, the meal photo with a soft inner shadow, and a shadow cast on the table.
 // `tilt` lays the plate back as if seen across a table; 0 is straight down from above.
 import { View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Animated from 'react-native-reanimated';
+import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { CSS_EASE_OUT } from '../motion';
+import { FoodArt, Leftovers, type Dish } from './FoodArt';
 import { Photo } from './ui';
 
-const PHOTO_BG = '#EAE7E4';
+const GLAZE = '#F6F2EC';
 
-export function Plate3D({ size, uri, alt, tilt = 0, lift = 0 }: { size: number; uri?: string; alt: string; tilt?: number; lift?: number }) {
+/**
+ * `dish` draws the food when there's no photo. `empty` clears the plate: the food goes, a
+ * smear and crumbs are left, and the fork and knife are laid across it.
+ */
+export function Plate3D({
+  size,
+  uri,
+  alt,
+  tilt = 0,
+  lift = 0,
+  dish,
+  seed = '',
+  empty = false,
+}: {
+  size: number;
+  uri?: string;
+  alt: string;
+  tilt?: number;
+  lift?: number;
+  dish?: Dish;
+  seed?: string;
+  empty?: boolean;
+}) {
   const r = size / 2;
   const well = r * 0.74;
   const id = `p${Math.round(size)}`;
@@ -48,10 +73,17 @@ export function Plate3D({ size, uri, alt, tilt = 0, lift = 0 }: { size: number; 
           <Circle cx={r} cy={r} r={r - 1.5} fill={`url(#${id}rim)`} />
           {/* Bevel down into the well: shadowed at the top left, lit at the bottom right. */}
           <Circle cx={r} cy={r} r={well + r * 0.05} fill={`url(#${id}bevel)`} />
-          <Circle cx={r} cy={r} r={well} fill={PHOTO_BG} />
+          <Circle cx={r} cy={r} r={well} fill={GLAZE} />
         </Svg>
-        <View style={{ position: 'absolute', left: r - well, top: r - well, width: well * 2, height: well * 2, borderRadius: well, overflow: 'hidden', backgroundColor: PHOTO_BG }}>
-          {uri ? <Photo uri={uri} width={well * 2} height={well * 2} alt={alt} /> : null}
+        <View style={{ position: 'absolute', left: r - well, top: r - well, width: well * 2, height: well * 2, borderRadius: well, overflow: 'hidden', backgroundColor: GLAZE }}>
+          {dish ? (
+            <Animated.View style={[{ position: 'absolute' }, fade(empty)]}>
+              <Leftovers dish={dish} seed={seed} size={well * 2} />
+            </Animated.View>
+          ) : null}
+          <Animated.View style={[{ position: 'absolute' }, fade(!empty, empty ? 0.86 : 1)]} accessibilityLabel={alt}>
+            {uri ? <Photo uri={uri} width={well * 2} height={well * 2} alt={alt} /> : dish ? <FoodArt dish={dish} seed={seed} size={well * 2} /> : null}
+          </Animated.View>
         </View>
         <Svg width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
           <Defs>
@@ -72,8 +104,51 @@ export function Plate3D({ size, uri, alt, tilt = 0, lift = 0 }: { size: number; 
             fill="none"
           />
         </Svg>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0 }, fade(empty)]}>
+          <Cutlery size={size} />
+        </Animated.View>
       </View>
     </View>
+  );
+}
+
+function fade(on: boolean, scale = 1) {
+  return {
+    opacity: on ? 1 : 0,
+    transform: [{ scale }],
+    transitionProperty: ['opacity', 'transform'],
+    transitionDuration: 300,
+    transitionTimingFunction: CSS_EASE_OUT,
+  } as const;
+}
+
+/** Fork and knife laid side by side across the plate at twenty past four: finished. */
+function Cutlery({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Defs>
+        <LinearGradient id="steelK" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#9EA3A8" />
+          <Stop offset="0.45" stopColor="#F4F5F6" />
+          <Stop offset="1" stopColor="#80868C" />
+        </LinearGradient>
+      </Defs>
+      <G rotation={-50} origin="50, 50">
+        {/* Shadows on the plate. */}
+        <Rect x={44.6} y={14} width={3.4} height={74} rx={1.7} fill="#000000" opacity={0.16} />
+        <Rect x={54.6} y={14} width={3.4} height={74} rx={1.7} fill="#000000" opacity={0.16} />
+        {/* Knife. */}
+        <Path d="M42 12 Q 46 12 46 20 L 46 54 L 42 54 Z" fill="url(#steelK)" />
+        <Rect x={41.6} y={54} width={4.2} height={34} rx={2.1} fill="url(#steelK)" />
+        {/* Fork. */}
+        {[0, 1, 2, 3].map((k) => (
+          <Rect key={k} x={50.6 + k * 1.3} y={12} width={0.8} height={12} rx={0.4} fill="url(#steelK)" />
+        ))}
+        <Path d="M50.4 23 L 55.6 23 Q 55.6 30 54 33 L 52 33 Q 50.4 30 50.4 23 Z" fill="url(#steelK)" />
+        <Rect x={51.8} y={33} width={2.4} height={22} rx={1.2} fill="url(#steelK)" />
+        <Rect x={51.2} y={55} width={3.6} height={33} rx={1.8} fill="url(#steelK)" />
+      </G>
+    </Svg>
   );
 }
 
