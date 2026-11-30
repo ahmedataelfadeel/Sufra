@@ -1,20 +1,19 @@
 // A dinner plate drawn with light and depth: a glazed rim lit from the top left, a bevel
-// into the well, the meal photo with a soft inner shadow, and a shadow cast on the table.
+// into the well, the meal (a photo or a drawing) with a soft inner shadow, and a shadow cast on the table.
 // `tilt` lays the plate back as if seen across a table; 0 is straight down from above.
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { CSS_EASE_OUT } from '../motion';
-import { Image } from 'expo-image';
-
-import type { DishPhoto } from '../data/dishPhotos';
+import type { DishKind } from '../data/dishes';
+import { DishArt, Leftovers } from './DishArt';
 import { Photo } from './ui';
 
 const GLAZE = '#F6F2EC';
 
 /**
- * `uri` is the user's own photo of the meal; `photo` is a real photo of the dish to use when
+ * `uri` is the user's own photo of the meal; `dish` is the drawing of the dish to use when
  * they haven't taken one. `empty` clears the plate: the food goes, a faint wipe of sauce is
  * left, and the fork and knife are laid across it.
  */
@@ -24,7 +23,7 @@ export function Plate3D({
   alt,
   tilt = 0,
   lift = 0,
-  photo,
+  dish,
   seed = '',
   empty = false,
 }: {
@@ -33,7 +32,7 @@ export function Plate3D({
   alt: string;
   tilt?: number;
   lift?: number;
-  photo?: DishPhoto;
+  dish?: DishKind;
   seed?: string;
   empty?: boolean;
 }) {
@@ -81,14 +80,14 @@ export function Plate3D({
           <Circle cx={r} cy={r} r={well} fill={GLAZE} />
         </Svg>
         <View style={{ position: 'absolute', left: r - well, top: r - well, width: well * 2, height: well * 2, borderRadius: well, overflow: 'hidden', backgroundColor: GLAZE }}>
-          {uri || photo ? (
-            // What's left: the meal's own colours, blurred and faded to a wipe of sauce.
-            <Animated.View style={[{ position: 'absolute', left: well * 0.2, top: well * 0.3 }, fade(empty)]}>
-              <Image source={uri ? { uri } : photo!.src} blurRadius={well / 5} style={{ width: well * 1.4, height: well * 1.2, borderRadius: well, opacity: 0.16 }} contentFit="cover" />
+          {/* What's left after the meal: a wipe of sauce. */}
+          {dish && !uri ? (
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute' }, fade(empty)]}>
+              <Leftovers kind={dish} seed={seed} size={well * 2} />
             </Animated.View>
           ) : null}
           <Animated.View style={[{ position: 'absolute', width: well * 2, height: well * 2 }, fade(!empty, empty ? 0.86 : 1)]} accessibilityLabel={alt}>
-            {uri || photo ? <Food uri={uri} photo={photo} seed={seed} well={well} id={id} alt={alt} /> : null}
+            {uri ? <Food uri={uri} well={well} id={id} alt={alt} /> : dish ? <Drawn dish={dish} seed={seed} well={well} /> : null}
           </Animated.View>
         </View>
         <Svg width={size} height={size} style={{ position: 'absolute' }} pointerEvents="none">
@@ -123,24 +122,15 @@ export function Plate3D({
  * its edge feathered into the plate, lit from the top left so it reads as a heap rather than
  * a flat print, and sitting in its own soft shadow.
  */
-function Food({ uri, photo, seed, well, id, alt }: { uri?: string; photo?: DishPhoto; seed: string; well: number; id: string; alt: string }) {
+function Food({ uri, well, id, alt }: { uri: string; well: number; id: string; alt: string }) {
   const fr = well * 0.92;
-  const t = turn(seed);
   const at = { position: 'absolute', left: well - fr, top: well - fr * 1.03, width: fr * 2, height: fr * 2, borderRadius: fr } as const;
   return (
     <>
       {/* Contact shadow, pushed down and right, away from the light. */}
       <View style={{ ...at, left: at.left + fr * 0.03, top: at.top + fr * 0.05, width: fr * 1.94, height: fr * 1.94, boxShadow: `${fr * 0.05}px ${fr * 0.09}px ${fr * 0.1}px rgba(60,35,15,0.45)` }} />
       <View style={{ ...at, overflow: 'hidden' }}>
-        {uri ? (
-          <Photo uri={uri} width={fr * 2} height={fr * 2} alt={alt} />
-        ) : photo ? (
-          // Already cropped to the food, shown at full size so it stays sharp, and turned per meal
-          // so two plates of the same dish don't look identical.
-          <View style={{ width: fr * 2, height: fr * 2, transform: [{ rotate: t.rotate }, { scaleX: (photo.zoom ?? 1) * t.flip }, { scaleY: photo.zoom ?? 1 }] }}>
-            <Image source={photo.src} accessibilityLabel={alt} style={{ width: fr * 2, height: fr * 2 }} contentFit="cover" />
-          </View>
-        ) : null}
+        <Photo uri={uri} width={fr * 2} height={fr * 2} alt={alt} />
       </View>
       <Svg width={fr * 2} height={fr * 2} style={{ position: 'absolute', left: at.left, top: at.top }} pointerEvents="none">
         <Defs>
@@ -162,14 +152,9 @@ function Food({ uri, photo, seed, well, id, alt }: { uri?: string; photo?: DishP
   );
 }
 
-/** A fixed turn and flip per meal, from its id. */
-function turn(seed: string) {
-  let h = 2166136261;
-  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
-  h = Math.imul(h ^ (h >>> 13), 0x45d9f3b) >>> 0;
-  h = (h ^ (h >>> 16)) >>> 0;
-  return { rotate: `${h % 360}deg`, flip: (h >>> 11) & 1 ? -1 : 1 };
+/** The drawn dish, filling the well. It isn't turned, so its light matches the plate's. */
+function Drawn({ dish, seed, well }: { dish: DishKind; seed: string; well: number }) {
+  return <DishArt kind={dish} seed={seed} size={well * 2} />;
 }
 
 function fade(on: boolean, scale = 1) {
