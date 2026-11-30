@@ -1,24 +1,31 @@
-// Monthly recap, "<Month>'s Plates", told as "The Table": every slide is an object from a
-// meal. Tap the right side for next, the left side for back, or swipe.
+// Monthly recap, "<Month>'s Plates", told as "The Table". The first screen is your table:
+// every plate is a meal you ranked this month. Tap a plate and it lifts up and tells you
+// something: your #1, your menu of cuisines, the tab, your seat, or that meal's own story.
+// Inside a story, tap the right side (or swipe left) for the next plate, the left side for
+// the one before. The last story is a share card.
 //
-// Each slide is drawn on a 9:16 canvas so it can be exported as a 1080×1920 story image.
-// Only real numbers from the person's own ratings are shown; a slide without data is skipped.
+// Each story is drawn on a 9:16 canvas. Only real numbers from the person's own ratings are
+// shown, and anything without data is left out rather than shown as a zero.
 import { router } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
-import { PanResponder, Pressable, View, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PanResponder, Pressable, Share, View, useWindowDimensions } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '../components/Icon';
-import { Photo, T, Tap } from '../components/ui';
-import type { Recap } from '../data/recap';
+import { Plate3D } from '../components/Plate3D';
+import { Avatar, T, Tap } from '../components/ui';
+import { monthName, type Recap } from '../data/recap';
+import type { Rating, Restaurant } from '../data/types';
 import { useMyRecap } from '../data/useRecap';
+import { useStore } from '../data/store';
 import { useAppWidth } from '../layout';
 import { CSS_EASE_OUT } from '../motion';
-import { color, font, space } from '../theme';
+import { font, space } from '../theme';
 
 // The Table palette. Only these.
-export const TABLE = {
+const C = {
   rust: '#7A2E1D',
   saffron: '#F2B33D',
   ink: '#171615',
@@ -27,85 +34,168 @@ export const TABLE = {
   plateOnRust: '#5E2416',
 } as const;
 
-/** The six slides, in order. Slides without data are dropped, so the bar can show fewer. */
-type SlideKey = 'table' | 'top' | 'menu' | 'tab' | 'seat' | 'share';
-type Slide = { key: SlideKey; bg: string; render: (r: Recap, w: number, h: number, reduced: boolean) => ReactNode };
+type Kind = 'top' | 'menu' | 'tab' | 'seat' | 'meal' | 'share';
+type Story = { id: string; kind: Kind; rating?: Rating; bg: string; n: number };
 
-// Built so far. The rest of the story is added slide by slide.
-const SLIDES: Slide[] = [{ key: 'table', bg: TABLE.rust, render: (r, w, h, rd) => <YourTable r={r} w={w} h={h} reduced={rd} /> }];
+const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const up = (s: string) => s.toUpperCase();
+
+/** Which plate tells which story. Each story sits on a meal it's about, where there is one. */
+function buildStories(r: Recap, place: (rt: Rating) => Restaurant): Story[] {
+  const used = new Set<string>();
+  const take = (pick?: Rating) => {
+    if (pick) used.add(pick.id);
+    return pick;
+  };
+  const free = (pred: (x: Rating) => boolean = () => true) => r.ratings.find((x) => !used.has(x.id) && pred(x));
+  const topCuisine = r.cuisines[0]?.name;
+
+  const top = take(r.top.rating)!;
+  const menu = take(free((x) => place(x).cuisine === topCuisine) ?? free());
+  const tab = take([...r.ratings].filter((x) => !used.has(x.id)).sort((a, b) => (place(b).price ?? 0) - (place(a).price ?? 0))[0]);
+  const seat = take(free((x) => !!r.seat && (x.withIds ?? []).includes(r.seat.user.id)) ?? free());
+  const meals = r.ratings.filter((x) => !used.has(x.id));
+
+  const out: Omit<Story, 'n'>[] = [{ id: top.id, kind: 'top', rating: top, bg: C.saffron }];
+  if (r.cuisines.length > 0) out.push({ id: menu?.id ?? 'menu', kind: 'menu', rating: menu, bg: C.rust });
+  if (r.spend.visits > 0) out.push({ id: tab?.id ?? 'tab', kind: 'tab', rating: tab, bg: C.saffron });
+  out.push({ id: seat?.id ?? 'seat', kind: 'seat', rating: seat, bg: C.rust });
+  meals.forEach((m, k) => out.push({ id: m.id, kind: 'meal', rating: m, bg: k % 2 === 0 ? C.saffron : C.rust }));
+  out.push({ id: 'share', kind: 'share', bg: C.saffron });
+  return out.map((s, k) => ({ ...s, n: k + 1 }));
+}
 
 export default function RecapScreen() {
   const recap = useMyRecap();
+  const { restaurant } = useStore();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const appW = useAppWidth();
   const { height: winH } = useWindowDimensions();
-  const [i, setI] = useState(0);
 
-  const slides = useMemo(() => (recap ? SLIDES.filter((s) => hasData(s.key, recap)) : []), [recap]);
-  const n = slides.length;
-  const next = () => setI((x) => Math.min(x + 1, n - 1));
-  const back = () => setI((x) => Math.max(x - 1, 0));
+  const stories = useMemo(() => (recap ? buildStories(recap, (rt) => restaurant(rt.restaurantId)) : []), [recap, restaurant]);
 
+  const [view, setView] = useState<string>('table');
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  const [lifting, setLifting] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const idx = stories.findIndex((s) => s.id === view);
+  const story = idx >= 0 ? stories[idx] : undefined;
+
+  const show = (id: string) => {
+    setView(id);
+    setSeen((s) => new Set(s).add(id));
+  };
+  const openPlate = (id: string) => {
+    if (lifting) return;
+    if (reduced) return show(id);
+    setLifting(id);
+    timer.current = setTimeout(() => {
+      setLifting(null);
+      show(id);
+    }, 340);
+  };
+  const next = () => {
+    if (!story) return openPlate((stories.find((s) => !seen.has(s.id)) ?? stories[0]).id);
+    if (idx < stories.length - 1) show(stories[idx + 1].id);
+  };
+  const back = () => {
+    if (!story) return;
+    if (idx === 0) setView('table');
+    else show(stories[idx - 1].id);
+  };
+  const restart = () => {
+    setSeen(new Set());
+    setView('table');
+  };
+
+  const nav = useRef({ next, back });
+  nav.current = { next, back };
   const swipe = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, s) => Math.abs(s.dx) > 14 && Math.abs(s.dx) > Math.abs(s.dy),
         onPanResponderRelease: (_, s) => {
-          if (s.dx < -40) setI((x) => Math.min(x + 1, n - 1));
-          else if (s.dx > 40) setI((x) => Math.max(x - 1, 0));
+          if (s.dx < -40) nav.current.next();
+          else if (s.dx > 40) nav.current.back();
         },
       }),
-    [n],
+    [],
   );
 
-  if (!recap || n === 0) {
+  if (!recap) {
     return (
-      <View style={{ flex: 1, backgroundColor: TABLE.rust, alignItems: 'center', justifyContent: 'center', padding: space.xxl }}>
-        <T style={{ fontFamily: font.archivo, fontSize: 40, lineHeight: 42, color: TABLE.white, textAlign: 'center', textTransform: 'uppercase' }}>Your table is still empty</T>
-        <T style={{ fontFamily: font.body, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: space.md, color: TABLE.white }}>
+      <View style={{ flex: 1, backgroundColor: C.rust, alignItems: 'center', justifyContent: 'center', padding: space.xxl }}>
+        <T style={{ fontFamily: font.archivo, fontSize: 40, lineHeight: 42, color: C.white, textAlign: 'center' }}>YOUR TABLE IS STILL EMPTY</T>
+        <T style={{ fontFamily: font.body, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: space.md, color: C.white }}>
           Rank two or more places this month and we’ll set your table.
         </T>
         <Tap onPress={() => router.back()} style={{ marginTop: space.xl }}>
-          <T style={{ fontFamily: font.monoBold, fontSize: 14, color: TABLE.saffron }}>CLOSE</T>
+          <T style={{ fontFamily: font.monoBold, fontSize: 14, color: C.saffron }}>CLOSE</T>
         </Tap>
       </View>
     );
   }
 
-  const slide = slides[Math.min(i, n - 1)];
-  const SEGMENTS = 6;
+  const bg = story?.bg ?? C.rust;
+  const fg = bg === C.saffron ? C.ink : C.white;
   const barH = insets.top + 10 + 3 + 4;
-  // The 9:16 canvas: as wide as the app, unless the screen is too short for that.
   const availH = winH - barH - insets.bottom;
   const w = Math.min(appW, (availH * 9) / 16);
   const h = (w * 16) / 9;
+  const u = w / 390;
 
   return (
-    <View style={{ flex: 1, backgroundColor: slide.bg }} {...swipe.panHandlers}>
-      <View style={{ paddingTop: insets.top + 10, paddingHorizontal: space.lg, flexDirection: 'row', gap: 4 }}>
-        {Array.from({ length: SEGMENTS }, (_, k) => {
-          // Segments map to the six slides; ones skipped for missing data stay hidden.
-          if (k >= n) return null;
-          return <View key={k} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: k <= i ? TABLE.white : 'rgba(255,255,255,0.35)' }} />;
-        })}
+    <View style={{ flex: 1, backgroundColor: bg }} {...swipe.panHandlers}>
+      <View style={{ paddingTop: insets.top + 10, paddingHorizontal: space.lg, flexDirection: 'row', gap: 4, alignSelf: 'center', width: w }}>
+        {stories.map((s) => (
+          <View key={s.id} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: fg, opacity: seen.has(s.id) ? 1 : 0.3 }} />
+        ))}
       </View>
       <View style={{ flex: 1, alignItems: 'center', paddingTop: 4 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Next slide"
+          accessibilityLabel={story ? 'Next plate' : 'Open the next plate'}
           onPress={(e) => (e.nativeEvent.locationX < w / 3 ? back() : next())}
-          style={{ width: w, height: h, backgroundColor: slide.bg, overflow: 'hidden' }}
+          style={{ width: w, height: h, backgroundColor: bg, overflow: 'hidden' }}
         >
-          <Animated.View key={slide.key} style={[{ flex: 1 }, enter(reduced)]}>
-            {slide.render(recap, w, h, reduced)}
+          <Animated.View key={view} style={[{ flex: 1 }, enter(reduced)]}>
+            {!story ? (
+              <YourTable r={recap} stories={stories} seen={seen} lifting={lifting} onOpen={openPlate} w={w} h={h} u={u} reduced={reduced} />
+            ) : story.kind === 'top' ? (
+              <TopPlate r={recap} w={w} h={h} u={u} />
+            ) : story.kind === 'menu' ? (
+              <Menu r={recap} u={u} h={h} />
+            ) : story.kind === 'tab' ? (
+              <TheTab r={recap} u={u} h={h} />
+            ) : story.kind === 'seat' ? (
+              <YourSeat r={recap} u={u} h={h} />
+            ) : story.kind === 'meal' && story.rating ? (
+              <Meal r={recap} rating={story.rating} n={story.n} total={stories.length - 1} bg={story.bg} w={w} h={h} u={u} />
+            ) : (
+              <ShareCard r={recap} u={u} h={h} onAgain={restart} />
+            )}
           </Animated.View>
         </Pressable>
-        {/* "sufra" sits inside the canvas (it's part of the exported image); the X does not. */}
-        <View pointerEvents="box-none" style={{ position: 'absolute', top: 4 + 14, width: w, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center' }}>
-          <T style={{ flex: 1, fontFamily: font.extrabold, fontSize: 22, letterSpacing: -0.5, color: TABLE.white }}>sufra</T>
+        {/* "sufra" is part of the slide (it would be in an exported image); the X and the table link are not. */}
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: 18, width: w, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <T style={{ fontFamily: font.extrabold, fontSize: 22, letterSpacing: -0.5, color: fg }}>sufra</T>
+          <View style={{ flex: 1 }} />
+          {story ? (
+            <Tap onPress={() => setView('table')} accessibilityLabel="Back to your table" hitSlop={8}>
+              <T style={{ fontFamily: font.monoBold, fontSize: 12, color: fg }}>← TABLE</T>
+            </Tap>
+          ) : null}
           <Tap onPress={() => router.back()} accessibilityLabel="Close recap" hitSlop={12}>
-            <Icon name="close" size={24} color={TABLE.white} />
+            <Icon name="close" size={24} color={fg} />
           </Tap>
         </View>
       </View>
@@ -113,18 +203,9 @@ export default function RecapScreen() {
   );
 }
 
-function hasData(key: SlideKey, r: Recap) {
-  switch (key) {
-    case 'table':
-      return r.ratings.length > 0;
-    default:
-      return true;
-  }
-}
-
 function enter(reduced: boolean) {
   return {
-    animationName: { from: { opacity: 0, transform: [{ scale: reduced ? 1 : 0.98 }] }, to: { opacity: 1, transform: [{ scale: 1 }] } },
+    animationName: { from: { opacity: 0, transform: [{ scale: reduced ? 1 : 0.97 }] }, to: { opacity: 1, transform: [{ scale: 1 }] } },
     animationDuration: 260,
     animationTimingFunction: CSS_EASE_OUT,
     animationFillMode: 'backwards',
@@ -134,35 +215,33 @@ function enter(reduced: boolean) {
 // ── Shared pieces ───────────────────────────────────────────────────────────
 
 /** A tilted strip of paper with a label in Archivo, like tape on a scrapbook page. */
-export function LabelStrip({ text, bg, fg, tilt, size = 30 }: { text: string; bg: string; fg: string; tilt: number; size?: number }) {
+function LabelStrip({ text, bg, fg, tilt, size }: { text: string; bg: string; fg: string; tilt: number; size: number }) {
   return (
     <View style={{ alignSelf: 'flex-start', backgroundColor: bg, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 4, transform: [{ rotate: `${tilt}deg` }], boxShadow: '0 3px 0 rgba(0,0,0,0.18)' }}>
-      <T style={{ fontFamily: font.archivo, fontSize: size, lineHeight: size * 1.05, color: fg, textTransform: 'uppercase' }}>{text}</T>
+      <T style={{ fontFamily: font.archivo, fontSize: size, lineHeight: size * 1.05, color: fg }}>{up(text)}</T>
     </View>
   );
 }
 
-/** A round plate: the meal photo (or the plain placeholder) inside a thick white rim. */
-function Plate({ uri, size, alt }: { uri?: string; size: number; alt: string }) {
-  const rim = Math.max(5, Math.round(size * 0.07));
+function Sticker({ text, bg, fg, tilt, size = 13 }: { text: string; bg: string; fg: string; tilt: number; size?: number }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: TABLE.white, padding: rim, boxShadow: '0 10px 22px rgba(0,0,0,0.35)' }}>
-      <View style={{ flex: 1, borderRadius: size / 2, overflow: 'hidden', backgroundColor: TABLE.photo }}>
-        {uri ? <Photo uri={uri} width={size - rim * 2} height={size - rim * 2} alt={alt} /> : null}
-      </View>
+    <View style={{ alignSelf: 'flex-start', backgroundColor: bg, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, transform: [{ rotate: `${tilt}deg` }], boxShadow: '0 2px 4px rgba(0,0,0,0.25)' }}>
+      <T style={{ fontFamily: font.monoBold, fontSize: size, color: fg }}>{text}</T>
     </View>
   );
 }
 
-function Sticker({ text, bg, fg, tilt }: { text: string; bg: string; fg: string; tilt: number }) {
-  return (
-    <View style={{ backgroundColor: bg, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, transform: [{ rotate: `${tilt}deg` }], boxShadow: '0 2px 4px rgba(0,0,0,0.25)' }}>
-      <T style={{ fontFamily: font.monoBold, fontSize: 13, color: fg }}>{text}</T>
-    </View>
-  );
-}
+const Mono = ({ children, color: c = C.ink, size = 12, bold }: { children: ReactNode; color?: string; size?: number; bold?: boolean }) => (
+  <T style={{ fontFamily: bold ? font.monoBold : font.mono, fontSize: size, lineHeight: size * 1.4, color: c }}>{children}</T>
+);
+const Arch = ({ children, color: c = C.ink, size }: { children: ReactNode; color?: string; size: number }) => (
+  <T style={{ fontFamily: font.archivo, fontSize: size, lineHeight: size * 1.02, color: c }}>{children}</T>
+);
+const Say = ({ children, color: c, u }: { children: ReactNode; color: string; u: number }) => (
+  <T style={{ fontFamily: font.semibold, fontSize: 16 * u, lineHeight: 22 * u, color: c }}>{children}</T>
+);
 
-// ── 1. Your table ───────────────────────────────────────────────────────────
+// ── The table ───────────────────────────────────────────────────────────────
 
 // Where the other plates sit around the #1, as fractions of the table area: x, y (centres), size.
 const SEATS: [number, number, number][] = [
@@ -176,57 +255,497 @@ const SEATS: [number, number, number][] = [
   [0.5, 0.93, 0.17],
 ];
 
-function YourTable({ r, w, h, reduced }: { r: Recap; w: number; h: number; reduced: boolean }) {
-  const top = r.top.rating;
-  const others = r.ratings.filter((x) => x.id !== top.id).slice(0, SEATS.length);
+function YourTable(props: {
+  r: Recap;
+  stories: Story[];
+  seen: Set<string>;
+  lifting: string | null;
+  onOpen: (id: string) => void;
+  w: number;
+  h: number;
+  u: number;
+  reduced: boolean;
+}) {
+  const { r, stories, seen, lifting, onOpen, w, h, u, reduced } = props;
+  const { restaurant } = useStore();
+  const plated = stories.filter((s) => s.rating);
+  const [center, ...around] = plated;
   const tableTop = h * 0.2;
   const tableH = h * 0.56;
   const big = w * 0.46;
+  const opened = plated.filter((s) => seen.has(s.id)).length;
+
+  const plate = (s: Story, size: number, left: number, top: number, delay: number, tag?: ReactNode) => {
+    const isLifting = lifting === s.id;
+    const name = restaurant(s.rating!.restaurantId).name;
+    return (
+      <Animated.View key={s.id} style={[{ position: 'absolute', left, top, zIndex: isLifting ? 10 : 1 }, drop(reduced, delay)]}>
+        <Tap onPress={() => onOpen(s.id)} accessibilityLabel={`Plate ${s.n}, ${name}${seen.has(s.id) ? ', opened' : ''}`}>
+          <Animated.View
+            style={{
+              transform: [{ translateY: isLifting ? -size * 0.12 : 0 }, { scale: isLifting ? 1.14 : 1 }],
+              opacity: seen.has(s.id) && !isLifting ? 0.7 : 1,
+              transitionProperty: ['transform', 'opacity'],
+              transitionDuration: 320,
+              transitionTimingFunction: CSS_EASE_OUT,
+            }}
+          >
+            <Plate3D size={size} uri={s.rating!.photoUri} alt={`A plate from ${name}`} tilt={isLifting ? 0 : 30} lift={isLifting ? 14 : 0} />
+          </Animated.View>
+        </Tap>
+        {tag}
+      </Animated.View>
+    );
+  };
 
   return (
     <View style={{ flex: 1 }}>
       <View style={{ position: 'absolute', top: h * 0.1, left: space.lg }}>
-        <LabelStrip text={`Your ${r.monthName} table`} bg={TABLE.saffron} fg={TABLE.ink} tilt={-4} size={Math.round(w * 0.085)} />
+        <LabelStrip text={`Your ${r.monthName} table`} bg={C.saffron} fg={C.ink} tilt={-4} size={Math.round(w * 0.085)} />
       </View>
 
       <View style={{ position: 'absolute', top: tableTop, left: 0, width: w, height: tableH }}>
-        {others.map((rt, k) => {
+        {around.slice(0, SEATS.length).map((s, k) => {
           const [fx, fy, fs] = SEATS[k];
-          const s = w * fs;
-          const place = r.ratings.find((x) => x.id === rt.id);
-          return (
-            <Animated.View key={rt.id} style={[{ position: 'absolute', left: fx * w - s / 2, top: fy * tableH - s / 2 }, drop(reduced, 60 * (k + 1))]}>
-              <Plate uri={place?.photoUri} size={s} alt={rt.dish ?? 'A plate from this month'} />
-            </Animated.View>
-          );
+          const size = w * fs;
+          return plate(s, size, fx * w - size / 2, fy * tableH - size / 2, 60 * (k + 1));
         })}
-        <Animated.View style={[{ position: 'absolute', left: w / 2 - big / 2, top: tableH / 2 - big / 2 }, drop(reduced, 0)]}>
-          <Plate uri={top.photoUri} size={big} alt={`${r.top.place.name}, your #1`} />
-          <View style={{ position: 'absolute', right: big * 0.02, top: big * 0.04 }}>
-            <Sticker text="#1" bg={TABLE.saffron} fg={TABLE.ink} tilt={8} />
-          </View>
-        </Animated.View>
+        {center
+          ? plate(
+              center,
+              big,
+              w / 2 - big / 2,
+              tableH / 2 - big / 2,
+              0,
+              <View pointerEvents="none" style={{ position: 'absolute', right: big * 0.02, top: big * 0.02 }}>
+                <Sticker text="#1" bg={C.saffron} fg={C.ink} tilt={8} size={14} />
+              </View>,
+            )
+          : null}
       </View>
 
-      <View style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: h * 0.07 }}>
-        <T style={{ fontFamily: font.archivo, fontSize: Math.round(w * 0.11), lineHeight: Math.round(w * 0.11), color: TABLE.white, textTransform: 'uppercase' }}>
-          {count(r.ratings.length, 'plate')}.{'\n'}{count(r.cuisines.length, 'cuisine')}.
-        </T>
-        <T style={{ fontFamily: font.mono, fontSize: 13, color: TABLE.white, marginTop: space.md, opacity: 0.9 }}>Tap to see what was on your table →</T>
+      <View style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: h * 0.06 }}>
+        <Arch color={C.white} size={Math.round(w * 0.11)}>
+          {up(count(r.ratings.length, 'plate'))}.{'\n'}
+          {up(count(r.cuisines.length, 'cuisine'))}.
+        </Arch>
+        <View style={{ marginTop: space.md }}>
+          <Mono color={C.white} size={13 * u}>
+            {opened === 0 ? 'Tap a plate. Each one tells you something →' : `${opened} of ${plated.length} plates opened · tap another →`}
+          </Mono>
+        </View>
       </View>
     </View>
   );
 }
 
-const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-
 /** Plates are set down one after another. */
 function drop(reduced: boolean, delay: number) {
   return {
-    animationName: { from: { opacity: 0, transform: [{ translateY: reduced ? 0 : -14 }, { scale: reduced ? 1 : 1.06 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } },
+    animationName: { from: { opacity: 0, transform: [{ translateY: reduced ? 0 : -14 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } },
     animationDuration: 320,
     animationDelay: delay,
     animationTimingFunction: CSS_EASE_OUT,
     animationFillMode: 'backwards',
   } as const;
+}
+
+// ── Your #1 plate ───────────────────────────────────────────────────────────
+
+/** A white place card with an ink border and a rust offset shadow. */
+function PlaceCard({ tilt, children, width }: { tilt: number; children: ReactNode; width: number }) {
+  return (
+    <View style={{ width, backgroundColor: C.white, borderWidth: 2, borderColor: C.ink, padding: 14, transform: [{ rotate: `${tilt}deg` }], boxShadow: `6px 6px 0 ${C.rust}` }}>{children}</View>
+  );
+}
+
+function TopPlate({ r, w, h, u }: { r: Recap; w: number; h: number; u: number }) {
+  const size = w * 0.74;
+  const p = r.top.place;
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ position: 'absolute', top: h * 0.1, left: space.lg }}>
+        <LabelStrip text="Your #1 plate" bg={C.ink} fg={C.saffron} tilt={3} size={Math.round(w * 0.09)} />
+      </View>
+      <View style={{ position: 'absolute', top: h * 0.2, left: w * 0.06 }}>
+        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} />
+      </View>
+      <View style={{ position: 'absolute', top: h * 0.2 + size * 0.68, right: w * 0.05 }}>
+        <PlaceCard tilt={-5} width={w * 0.64}>
+          <Mono bold size={11 * u}>RESERVED FOR #1</Mono>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 6 }}>
+            <View style={{ flex: 1 }}>
+              <Arch size={30 * u}>{up(p.name)}</Arch>
+            </View>
+            <Arch color={C.rust} size={44 * u}>{r.top.rating.score.toFixed(1)}</Arch>
+          </View>
+          <View style={{ marginTop: 6 }}>
+            <Mono size={11 * u}>
+              {p.cuisine} · {p.neighborhood}
+            </Mono>
+          </View>
+        </PlaceCard>
+      </View>
+      {r.places > 1 ? (
+        <View style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: h * 0.06 }}>
+          <Say color={C.ink} u={u}>It beat the other {count(r.places - 1, 'spot')} you tried this month.</Say>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ── Your menu ───────────────────────────────────────────────────────────────
+
+function Menu({ r, u, h }: { r: Recap; u: number; h: number }) {
+  // Up to five lines; the one-spot leftovers fold into "N MORE".
+  const MAX = 5;
+  const list = r.cuisines;
+  const shown = list.length > MAX ? list.slice(0, MAX - 1) : list;
+  const rest = list.length > MAX ? list.slice(MAX - 1) : [];
+  const restAllOnes = rest.every((c) => c.count === 1);
+  const top = list[0];
+  const leader = { flex: 1, borderBottomWidth: 2, borderStyle: 'dotted', borderColor: C.ink, marginBottom: 6 * u, opacity: 0.5 } as const;
+
+  return (
+    <View style={{ flex: 1, paddingHorizontal: space.lg, paddingTop: h * 0.11 }}>
+      <View style={{ backgroundColor: C.white, padding: 20 * u, transform: [{ rotate: '-1.5deg' }], boxShadow: '0 12px 24px rgba(0,0,0,0.35)' }}>
+        <T style={{ fontFamily: font.arabic, fontSize: 30 * u, lineHeight: 44 * u, color: C.rust, textAlign: 'center' }}>سفرة</T>
+        <View style={{ alignItems: 'center' }}>
+          <Mono bold size={12 * u}>ON YOUR MENU · {up(r.monthName)}</Mono>
+        </View>
+        <View style={{ height: 4, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.ink, marginVertical: 14 * u }} />
+        {shown.map((c, k) => (
+          <View key={c.name} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginBottom: 12 * u }}>
+            <Arch size={(k === 0 ? 28 : 22) * u}>{up(c.name)}</Arch>
+            <View style={leader} />
+            <Mono bold size={14 * u}>×{c.count}</Mono>
+            {k === 0 && c.count >= 2 ? (
+              <View pointerEvents="none" style={{ position: 'absolute', right: -8, top: -30 * u }}>
+                <Sticker text={c.count === 2 ? 'ORDERED TWICE ↓' : `ORDERED ${c.count}× ↓`} bg={C.saffron} fg={C.ink} tilt={6} size={11 * u} />
+              </View>
+            ) : null}
+          </View>
+        ))}
+        {rest.length > 0 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginBottom: 12 * u }}>
+            <Arch size={22 * u}>{rest.length} MORE</Arch>
+            <View style={leader} />
+            <Mono bold size={14 * u}>{restAllOnes ? '×1 ea' : `×${rest.reduce((s, c) => s + c.count, 0)}`}</Mono>
+          </View>
+        ) : null}
+        <View style={{ height: 1, backgroundColor: C.ink, marginVertical: 8 * u }} />
+        <View style={{ alignItems: 'center', gap: 2 }}>
+          <Mono size={11 * u}>
+            {up(count(r.cuisines.length, 'cuisine'))} · {up(count(r.spend.visits, 'visit'))}
+          </Mono>
+          {/* Every Sufra spot is halal, so this only shows when the counts agree. */}
+          {r.halal.spots === r.places ? (
+            <Mono size={11 * u}>
+              {r.halal.spots} OF {r.places} SPOTS HALAL{r.halal.certified ? ` (${r.halal.certified} CERTIFIED)` : ''}
+            </Mono>
+          ) : null}
+        </View>
+      </View>
+      <View style={{ marginTop: 28 * u }}>
+        <Say color={C.white} u={u}>
+          {top.count >= 2
+            ? `${top.name} is what you kept coming back to: ${top.count} of your ${r.places} spots.`
+            : `No repeats: all ${r.places} spots were a different cuisine.`}
+        </Say>
+      </View>
+    </View>
+  );
+}
+
+// ── The tab ─────────────────────────────────────────────────────────────────
+
+const TIER = { 1: '$', 2: '$$', 3: '$$$', unknown: 'PRICE N/A' } as const;
+
+function TheTab({ r, u, h }: { r: Recap; u: number; h: number }) {
+  const s = r.spend;
+  const nextMonth = monthName(nextKey(r.month));
+  const Row = ({ l, v, bold }: { l: string; v: string; bold?: boolean }) => (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 4 * u }}>
+      <Mono bold={bold} size={12 * u}>{l}</Mono>
+      <View style={{ flexShrink: 1 }}>
+        <Mono bold={bold} size={12 * u}>{v}</Mono>
+      </View>
+    </View>
+  );
+  const Dash = () => <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: C.ink, marginVertical: 10 * u, opacity: 0.6 }} />;
+  return (
+    <View style={{ flex: 1, paddingHorizontal: space.lg + 6, paddingTop: h * 0.09 }}>
+      <LabelStrip text="The tab" bg={C.rust} fg={C.white} tilt={-3} size={30 * u} />
+      <View style={{ marginTop: 14 * u, transform: [{ rotate: '1.5deg' }] }}>
+        <View style={{ backgroundColor: C.white, paddingHorizontal: 18 * u, paddingTop: 18 * u, paddingBottom: 6 * u }}>
+          <View style={{ alignItems: 'center' }}>
+            <Mono bold size={15 * u}>SUFRA</Mono>
+            <Mono size={11 * u}>
+              {up(r.monthName)} TAB · {up(count(s.visits, 'visit'))}
+            </Mono>
+          </View>
+          <Dash />
+          {s.lines.map((l) => (
+            <Row key={String(l.tier)} l={`${TIER[l.tier]} SPOTS  ${l.count} × ${money(l.each)}`} v={money(l.subtotal)} />
+          ))}
+          {s.ordered > 0 ? <Row l="ORDERED IN SUFRA" v={'$' + s.ordered.toFixed(2)} /> : null}
+          <Dash />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <Mono bold size={13 * u}>TOTAL*</Mono>
+            <Arch color={C.rust} size={48 * u}>{money(s.total)}</Arch>
+          </View>
+          <Row l="PER VISIT" v={money(s.perVisit)} />
+          <Row l="SPLURGES ($$$)" v={s.splurges ? String(s.splurges) : 'NONE'} />
+          {r.cuisines[0] ? <Row l="REGULAR" v={up(r.cuisines[0].name)} /> : null}
+          <Row l="#1 PLATE" v={up(r.top.place.name)} />
+          <Dash />
+          <Barcode seed={`${r.month}${s.total}`} u={u} />
+          <View style={{ alignItems: 'center', marginTop: 8 * u, marginBottom: 6 * u }}>
+            <Mono size={11 * u}>THANK YOU · SEE YOU IN {up(nextMonth)}</Mono>
+          </View>
+        </View>
+        <Zigzag u={u} />
+      </View>
+      <View style={{ marginTop: 14 * u }}>
+        <T style={{ fontFamily: font.body, fontSize: 12 * u, lineHeight: 17 * u, color: C.ink }}>
+          *Estimated from each spot’s price range: about $12 for $, $22 for $$, $40 for $$${s.ordered > 0 ? ', plus Sufra orders at their real total' : ''}.
+        </T>
+      </View>
+    </View>
+  );
+}
+
+function nextKey(key: string) {
+  const [y, m] = key.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+}
+
+/** Decorative barcode; the bars come from the month and total so it's stable. */
+function Barcode({ seed, u }: { seed: string; u: number }) {
+  let x = 7;
+  for (const ch of seed) x = (x * 31 + ch.charCodeAt(0)) % 9973;
+  const bars = Array.from({ length: 38 }, (_, k) => {
+    x = (x * 17 + k * 13) % 9973;
+    return 1 + (x % 3);
+  });
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'stretch', height: 38 * u, gap: 2 }}>
+      {bars.map((b, k) => (
+        <View key={k} style={{ width: b * u * 1.2, backgroundColor: C.ink }} />
+      ))}
+    </View>
+  );
+}
+
+/** The torn bottom edge of the receipt. */
+function Zigzag({ u }: { u: number }) {
+  const W = 400;
+  const tooth = 14;
+  const hgt = 10;
+  let d = `M0 0 L${W} 0 `;
+  for (let x = W; x > 0; x -= tooth) d += `L${x - tooth / 2} ${hgt} L${x - tooth} 0 `;
+  return (
+    <Svg width="100%" height={hgt * u} viewBox={`0 0 ${W} ${hgt}`} preserveAspectRatio="none">
+      <Path d={d + 'Z'} fill={C.white} />
+    </Svg>
+  );
+}
+
+// ── Your seat ───────────────────────────────────────────────────────────────
+
+function YourSeat({ r, u, h }: { r: Recap; u: number; h: number }) {
+  const mine = r.avg;
+  const theirs = r.othersAvg;
+  const diff = theirs == null ? 0 : mine - theirs;
+  const verdict = theirs == null ? undefined : Math.abs(diff) < 0.1 ? 'RIGHT IN LINE WITH EVERYONE' : diff < 0 ? 'TOUGHER CRITIC THAN MOST' : 'EASIER TO PLEASE';
+  const Bar = ({ label, v, fill }: { label: string; v: number; fill: string }) => (
+    <View style={{ marginTop: 10 * u }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Mono bold color={C.white} size={12 * u}>{label}</Mono>
+        <Mono bold color={C.white} size={12 * u}>{v.toFixed(1)}</Mono>
+      </View>
+      <View style={{ height: 14 * u, backgroundColor: C.plateOnRust, marginTop: 4 }}>
+        <View style={{ width: `${(v / 5) * 100}%`, height: '100%', backgroundColor: fill }} />
+      </View>
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, paddingHorizontal: space.lg + 4, paddingTop: h * 0.11 }}>
+      <View style={{ backgroundColor: C.white, padding: 20 * u, paddingTop: 14 * u, transform: [{ rotate: '-3deg' }], boxShadow: '0 10px 22px rgba(0,0,0,0.35)' }}>
+        <Mono bold size={11 * u}>YOUR SEAT · {up(r.monthName)}</Mono>
+        <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: C.ink, opacity: 0.4, marginVertical: 12 * u, marginHorizontal: -20 * u }} />
+        <Arch color={C.rust} size={56 * u}>{up(r.persona.name)}</Arch>
+        <View style={{ marginTop: 8 * u }}>
+          <T style={{ fontFamily: font.body, fontSize: 14 * u, lineHeight: 20 * u, color: C.ink }}>{r.persona.line}</T>
+        </View>
+      </View>
+
+      {verdict && theirs != null ? (
+        <View style={{ marginTop: 30 * u }}>
+          <Arch color={C.white} size={28 * u}>{verdict}</Arch>
+          <Bar label="YOUR AVERAGE" v={mine} fill={C.saffron} />
+          <Bar label="EVERYONE, SAME SPOTS" v={theirs} fill={C.white} />
+        </View>
+      ) : null}
+
+      {r.seat ? (
+        <View style={{ marginTop: 28 * u, alignSelf: 'flex-end', backgroundColor: C.white, padding: 12 * u, transform: [{ rotate: '4deg' }], boxShadow: '0 6px 14px rgba(0,0,0,0.3)' }}>
+          <Mono bold size={11 * u}>SEATED NEXT TO YOU</Mono>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 * u }}>
+            <View style={{ flexDirection: 'row' }}>
+              <Avatar user={r.me} size={36 * u} />
+              <View style={{ marginLeft: -10 }}>
+                <Avatar user={r.seat.user} size={36 * u} />
+              </View>
+            </View>
+            <T style={{ fontFamily: font.semibold, fontSize: 14 * u, color: C.ink }}>
+              {r.seat.user.name.split(' ')[0]} · {r.seat.match}% taste match
+            </T>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ── One meal ────────────────────────────────────────────────────────────────
+
+function Meal({ r, rating, n, total, bg, w, h, u }: { r: Recap; rating: Rating; n: number; total: number; bg: string; w: number; h: number; u: number }) {
+  const { restaurant } = useStore();
+  const p = restaurant(rating.restaurantId);
+  const facts = r.plates[rating.id];
+  const onRust = bg === C.rust;
+  const size = w * 0.66;
+  const date = new Date(rating.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const lines: string[] = [];
+  if (facts?.rank) lines.push(`#${facts.rank.rank} OF YOUR ${facts.rank.total} SPOTS`);
+  if ((facts?.visits ?? 1) > 1) lines.push(`VISIT NO. ${facts!.visits}`);
+  if (facts?.with.length) lines.push(`WITH ${facts.with.map((x) => up(x.name.split(' ')[0])).join(' & ')}`);
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ position: 'absolute', top: h * 0.1, left: space.lg }}>
+        <LabelStrip text={`Plate ${n} of ${total}`} bg={onRust ? C.saffron : C.ink} fg={onRust ? C.ink : C.saffron} tilt={n % 2 ? -3 : 4} size={Math.round(w * 0.08)} />
+      </View>
+      <View style={{ position: 'absolute', top: h * 0.2, right: w * 0.04 }}>
+        <Plate3D size={size} uri={rating.photoUri} alt={`A plate from ${p.name}`} />
+      </View>
+      <View style={{ position: 'absolute', top: h * 0.2 + size * 0.7, left: w * 0.06 }}>
+        <PlaceCard tilt={n % 2 ? 4 : -4} width={w * 0.72}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Arch size={28 * u}>{up(p.name)}</Arch>
+            </View>
+            <Arch color={C.rust} size={40 * u}>{rating.score.toFixed(1)}</Arch>
+          </View>
+          <View style={{ marginTop: 6 }}>
+            <Mono size={11 * u}>
+              {p.cuisine} · {p.neighborhood} · {date}
+            </Mono>
+          </View>
+          {rating.dish ? (
+            <View style={{ marginTop: 6 }}>
+              <Mono bold size={11 * u}>ORDERED: {up(rating.dish)}</Mono>
+            </View>
+          ) : null}
+          {lines.length ? (
+            <View style={{ marginTop: 8 }}>
+              <Sticker text={lines.join(' · ')} bg={C.saffron} fg={C.ink} tilt={-2} size={10 * u} />
+            </View>
+          ) : null}
+        </PlaceCard>
+      </View>
+      {rating.review ? (
+        <View style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: h * 0.06 }}>
+          <Say color={onRust ? C.white : C.ink} u={u}>“{rating.review}”</Say>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ── Share card ──────────────────────────────────────────────────────────────
+
+function ShareCard({ r, u, h, onAgain }: { r: Recap; u: number; h: number; onAgain: () => void }) {
+  const [note, setNote] = useState<string>();
+  const [y, m] = r.month.split('-').map(Number);
+  const monYear = up(new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short' })) + ' ' + y;
+  const share = async () => {
+    try {
+      await Share.share({
+        message: [
+          `My ${r.monthName} on Sufra`,
+          `Ranked ${r.ratings.length} · ${r.cuisines.length} cuisines · about ${money(r.spend.total)} on food (est.)`,
+          `#1: ${r.top.place.name} (${r.top.rating.score.toFixed(1)})`,
+          `I was ${r.persona.name}.`,
+        ].join('\n'),
+      });
+    } catch {
+      setNote('Sharing isn’t available here. Screenshot this card instead.');
+    }
+  };
+  const Stat = ({ l, v, rust }: { l: string; v: string; rust?: boolean }) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderColor: 'rgba(23,22,21,0.15)', paddingVertical: 2 * u }}>
+      <Mono bold size={11 * u}>{l}</Mono>
+      <Arch color={rust ? C.rust : C.ink} size={36 * u}>{v}</Arch>
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, paddingHorizontal: space.lg + 8, paddingTop: h * 0.09 }}>
+      <View>
+        <View style={{ position: 'absolute', top: 18 * u, left: 10 * u, right: -4 * u, bottom: -10 * u, backgroundColor: C.rust, transform: [{ rotate: '7deg' }] }} />
+        <View style={{ backgroundColor: C.white, padding: 18 * u, paddingTop: 16 * u, transform: [{ rotate: '-2deg' }], boxShadow: '0 10px 22px rgba(0,0,0,0.25)', overflow: 'hidden' }}>
+          <View style={{ marginLeft: -30 * u, alignSelf: 'flex-start', backgroundColor: C.ink, paddingLeft: 30 * u, paddingRight: 12 * u, paddingTop: 5, paddingBottom: 3 }}>
+            <Arch color={C.saffron} size={26 * u}>MY {up(r.monthName)}</Arch>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 * u }}>
+            <View>
+              <Avatar user={r.me} size={64 * u} />
+              <View style={{ position: 'absolute', right: -26 * u, bottom: -8 * u }}>
+                <Sticker text={`${r.ratings.length} PLATES`} bg={C.saffron} fg={C.ink} tilt={-8} size={10 * u} />
+              </View>
+            </View>
+            <Svg width={70 * u} height={36 * u} viewBox="0 0 70 36" style={{ marginLeft: 26 * u }}>
+              <Path d="M4 30 C 20 6, 40 4, 60 16" stroke={C.ink} strokeWidth={2} fill="none" strokeLinecap="round" />
+              <Path d="M52 10 L61 16 L51 21" stroke={C.ink} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+            <Mono bold size={13 * u}>@{r.me.handle}</Mono>
+          </View>
+          <View style={{ marginTop: 12 * u }}>
+            <Stat l="RANKED" v={String(r.ratings.length)} />
+            <Stat l="CUISINES" v={String(r.cuisines.length)} />
+            <Stat l="THE TAB (EST.)" v={money(r.spend.total)} rust />
+          </View>
+          <View style={{ marginTop: 10 * u, gap: 4 }}>
+            <Mono size={11 * u}>
+              MY #1 <T style={{ fontFamily: font.monoBold }}>{up(r.top.place.name)}</T>
+            </Mono>
+            <Mono size={11 * u}>
+              MY TYPE <T style={{ fontFamily: font.monoBold }}>{up(r.persona.name)}</T>
+            </Mono>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 14 * u }}>
+            <T style={{ fontFamily: font.extrabold, fontSize: 22 * u, letterSpacing: -0.5, color: C.rust }}>sufra</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.rust, paddingHorizontal: 8, paddingVertical: 2, transform: [{ rotate: '-6deg' }] }}>
+              <T style={{ fontFamily: font.arabic, fontSize: 13 * u, color: C.rust }}>سفرة</T>
+              <T style={{ fontFamily: font.monoBold, fontSize: 11 * u, color: C.rust }}>· {monYear}</T>
+            </View>
+          </View>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: space.md, marginTop: 34 * u }}>
+        <Tap haptic onPress={share} style={{ flex: 1, height: 48, borderRadius: 10, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ fontFamily: font.extrabold, fontSize: 15, color: C.white }}>Share to story</T>
+        </Tap>
+        <Tap onPress={onAgain} style={{ flex: 1, height: 48, borderRadius: 10, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ fontFamily: font.extrabold, fontSize: 15, color: C.ink }}>Watch again</T>
+        </Tap>
+      </View>
+      {note ? (
+        <View style={{ marginTop: space.md }}>
+          <T style={{ fontFamily: font.body, fontSize: 13, color: C.ink, textAlign: 'center' }}>{note}</T>
+        </View>
+      ) : null}
+    </View>
+  );
 }

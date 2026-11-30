@@ -2,7 +2,7 @@
 // Everything here is derived from ratings already in the store. Nothing is invented.
 
 import type { Rating, Restaurant, User } from './types';
-import { CAMPUS, milesFrom } from './queries';
+import { CAMPUS, milesFrom, rankOf, tasteMatch } from './queries';
 
 export type Recap = {
   /** "2026-11" */
@@ -27,11 +27,30 @@ export type Recap = {
   persona: { name: string; line: string };
   /** Share of places this month with a named certifier. */
   certifiedShare: number;
+  /** Every Sufra spot is halal; `certified` is how many of this month's spots have a named certifier. */
+  halal: { spots: number; certified: number };
+  me: User;
+  /** Everyone else's average score at the same places, when anyone else rated them. */
+  othersAvg?: number;
+  /** The friend whose scores line up best with yours on the places you both rated. */
+  seat?: { user: User; match: number };
+  /** Per-plate facts, keyed by rating id. */
+  plates: Record<string, { rank?: { rank: number; total: number }; visits?: number; with: User[] }>;
   /**
    * Money spent on food this month. Orders placed in Sufra count at their real total;
    * every other visit is estimated from the spot's price range.
    */
-  spend: { total: number; ordered: number; estimated: number; visits: number; perVisit: number };
+  spend: {
+    total: number;
+    ordered: number;
+    estimated: number;
+    visits: number;
+    perVisit: number;
+    /** Receipt lines: estimated visits grouped by price range. */
+    lines: { tier: 1 | 2 | 3 | 'unknown'; count: number; each: number; subtotal: number }[];
+    /** Visits to $$$ spots. */
+    splurges: number;
+  };
 };
 
 /** Typical spend per person for one visit, by price range ($, $$, $$$). Unknown ranges use the middle. */
@@ -114,16 +133,32 @@ export function buildRecap(opts: {
     .filter((d): d is number => d != null);
   const vsEveryone = diffs.length ? diffs.reduce((s, d) => s + d, 0) / diffs.length : 0;
 
+  // Eating type: cuisine variety against going back to places you already knew.
+  const repeats = mine.filter((r) => before.has(r.restaurantId) || (r.visits ?? 1) > 1).length;
+  const variety = cuisines.length / places.length;
+  const topShare = cuisines[0].count / places.length;
   const persona =
-    cuisines.length >= 4
-      ? { name: 'The Explorer', line: `${cuisines.length} cuisines in one month. You don’t have a usual, you have a route.` }
-      : farthest.miles >= 8
-        ? { name: 'The Road Tripper', line: 'Distance is not a factor when the food is right.' }
-        : vsEveryone <= -0.25
-          ? { name: 'The Critic', line: 'You score tougher than everyone else. A 5 from you means something.' }
-          : avg >= 4.5
-            ? { name: 'The Hype Man', line: 'Everywhere you go is the best spot. Your friends trust you anyway.' }
-            : { name: 'The Regular', line: 'You know what you like and you go back for it.' };
+    repeats / mine.length >= 0.5
+      ? { name: 'The Regular', line: `${repeats} of your ${mine.length} plates came from spots you’d been to before.` }
+      : variety >= 0.7
+        ? { name: 'The Explorer', line: `${cuisines.length} cuisines across ${places.length} spots. You rarely ate the same thing twice.` }
+        : topShare >= 0.5
+          ? { name: 'The Loyalist', line: `${cuisines[0].count} of your ${places.length} spots were ${cuisines[0].name}.` }
+          : { name: 'The Mixer', line: `${cuisines.length} cuisines, with ${cuisines[0].name} on top.` };
+
+  const others = ratings.filter((o) => o.userId !== meId && placeIds.includes(o.restaurantId));
+  const othersAvg = others.length ? others.reduce((s, o) => s + o.score, 0) / others.length : undefined;
+
+  // Taste match, using only this month's plates on your side.
+  let seat: Recap['seat'];
+  const scoped = [...mine, ...ratings.filter((o) => o.userId !== meId)];
+  for (const fid of friendIds) {
+    const m = tasteMatch(scoped, meId, fid);
+    if (m != null && m > (seat?.match ?? -1)) seat = { user: user(fid), match: m };
+  }
+
+  const plates: Recap['plates'] = {};
+  for (const r of mine) plates[r.id] = { rank: rankOf(ratings, meId, r.restaurantId), visits: r.visits, with: (r.withIds ?? []).map(user) };
 
   return {
     month,
@@ -141,17 +176,29 @@ export function buildRecap(opts: {
     avg,
     persona,
     certifiedShare: places.filter((p) => p.halal.path === 'certified').length / places.length,
+    halal: { spots: places.length, certified: places.filter((p) => p.halal.path === 'certified').length },
+    me: user(meId),
+    othersAvg,
+    seat,
+    plates,
     spend: (() => {
       const monthOrders = orders.filter((o) => monthKey(o.createdAt) === month);
       const ordered = monthOrders.reduce((t, o) => t + o.total, 0);
       const orderedAt = new Set(monthOrders.map((o) => o.restaurantId));
       // One visit per rating this month (its visit count isn't month-scoped), minus places paid for through Sufra.
-      const estimated = mine
-        .filter((r) => !orderedAt.has(r.restaurantId))
-        .reduce((t, r) => t + SPEND_PER_VISIT[restaurant(r.restaurantId).price ?? 'unknown'], 0);
+      const estimatedVisits = mine.filter((r) => !orderedAt.has(r.restaurantId));
+      const tierOf = (r: Rating) => restaurant(r.restaurantId).price ?? ('unknown' as const);
+      const lines = ([1, 2, 3, 'unknown'] as const)
+        .map((tier) => {
+          const count = estimatedVisits.filter((r) => tierOf(r) === tier).length;
+          return { tier, count, each: SPEND_PER_VISIT[tier], subtotal: count * SPEND_PER_VISIT[tier] };
+        })
+        .filter((l) => l.count > 0);
+      const estimated = lines.reduce((t, l) => t + l.subtotal, 0);
       const visits = mine.length;
       const total = Math.round(ordered + estimated);
-      return { total, ordered: Math.round(ordered * 100) / 100, estimated, visits, perVisit: visits ? Math.round(total / visits) : 0 };
+      const splurges = mine.filter((r) => tierOf(r) === 3).length;
+      return { total, ordered: Math.round(ordered * 100) / 100, estimated, visits, perVisit: visits ? Math.round(total / visits) : 0, lines, splurges };
     })(),
   };
 }
