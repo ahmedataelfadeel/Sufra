@@ -135,9 +135,9 @@ function Food({ uri, photo, seed, well, id, alt }: { uri?: string; photo?: DishP
         {uri ? (
           <Photo uri={uri} width={fr * 2} height={fr * 2} alt={alt} />
         ) : photo ? (
-          // Zoomed into the food, past the plate it was photographed on, and turned per meal so
-          // two plates of the same dish don't look identical.
-          <View style={{ width: fr * 2, height: fr * 2, transform: [{ rotate: t.rotate }, { scaleX: 1.5 * t.flip }, { scaleY: 1.5 }] }}>
+          // Already cropped to the food, shown at full size so it stays sharp, and turned per meal
+          // so two plates of the same dish don't look identical.
+          <View style={{ width: fr * 2, height: fr * 2, transform: [{ rotate: t.rotate }, { scaleX: (photo.zoom ?? 1) * t.flip }, { scaleY: photo.zoom ?? 1 }] }}>
             <Image source={photo.src} accessibilityLabel={alt} style={{ width: fr * 2, height: fr * 2 }} contentFit="cover" />
           </View>
         ) : null}
@@ -146,21 +146,15 @@ function Food({ uri, photo, seed, well, id, alt }: { uri?: string; photo?: DishP
         <Defs>
           {/* Light on the top of the heap. */}
           <RadialGradient id={`${id}hi`} cx="36%" cy="28%" r="55%">
-            <Stop offset="0" stopColor="#FFF8EC" stopOpacity="0.38" />
+            <Stop offset="0" stopColor="#FFF8EC" stopOpacity="0.16" />
             <Stop offset="1" stopColor="#FFF8EC" stopOpacity="0" />
-          </RadialGradient>
-          {/* Its sides falling away into shade, deeper at the bottom right. */}
-          <RadialGradient id={`${id}lo`} cx="42%" cy="38%" r="62%">
-            <Stop offset="0.55" stopColor="#1A0E05" stopOpacity="0" />
-            <Stop offset="1" stopColor="#1A0E05" stopOpacity="0.42" />
           </RadialGradient>
           {/* A soft, uneven edge where the food meets the plate. */}
           <RadialGradient id={`${id}edge`} cx="50%" cy="50%" r="50%">
-            <Stop offset="0.9" stopColor={GLAZE} stopOpacity="0" />
-            <Stop offset="1" stopColor={GLAZE} stopOpacity="0.55" />
+            <Stop offset="0.96" stopColor={GLAZE} stopOpacity="0" />
+            <Stop offset="1" stopColor={GLAZE} stopOpacity="0.3" />
           </RadialGradient>
         </Defs>
-        <Circle cx={fr} cy={fr} r={fr} fill={`url(#${id}lo)`} />
         <Circle cx={fr} cy={fr} r={fr} fill={`url(#${id}hi)`} />
         <Circle cx={fr} cy={fr} r={fr} fill={`url(#${id}edge)`} />
       </Svg>

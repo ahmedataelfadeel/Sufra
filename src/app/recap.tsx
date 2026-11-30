@@ -16,7 +16,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon } from '../components/Icon';
 import { Plate3D } from '../components/Plate3D';
 import { Avatar, T, Tap } from '../components/ui';
-import { credit, dishPhoto } from '../data/dishPhotos';
+import { dishPhoto } from '../data/dishPhotos';
 import { monthName, type Recap } from '../data/recap';
 import type { Rating, Restaurant } from '../data/types';
 import { useMyRecap } from '../data/useRecap';
@@ -245,17 +245,6 @@ const Say = ({ children, color: c, u }: { children: ReactNode; color: string; u:
   <T style={{ fontFamily: font.semibold, fontSize: 16 * u, lineHeight: 22 * u, color: c }}>{children}</T>
 );
 
-/** Credit for a stand-in dish photo, small along the bottom edge. Nothing when it's the user's own photo. */
-function PhotoCredit({ rating, motif, color: c, u }: { rating: Rating; motif?: Restaurant['motif']; color: string; u: number }) {
-  const photo = rating.photoUri ? undefined : dishPhoto(rating.dish, motif);
-  if (!photo) return null;
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 10 * u, alignItems: 'center', opacity: 0.7 }}>
-      <Mono color={c} size={8.5 * u}>{credit(photo)}</Mono>
-    </View>
-  );
-}
-
 // ── The table ───────────────────────────────────────────────────────────────
 
 // Where the other plates sit around the #1, as fractions of the table area: x, y (centres), size.
@@ -417,7 +406,6 @@ function TopPlate({ r, w, h, u }: { r: Recap; w: number; h: number; u: number })
           <Say color={C.ink} u={u}>It beat the other {count(r.places - 1, 'spot')} you tried this month.</Say>
         </View>
       ) : null}
-      <PhotoCredit rating={r.top.rating} motif={p.motif} color={C.ink} u={u} />
     </View>
   );
 }
@@ -687,7 +675,6 @@ function Meal({ r, rating, n, total, bg, w, h, u }: { r: Recap; rating: Rating; 
           <Say color={onRust ? C.white : C.ink} u={u}>“{rating.review}”</Say>
         </View>
       ) : null}
-      <PhotoCredit rating={rating} motif={p.motif} color={onRust ? C.white : C.ink} u={u} />
     </View>
   );
 }

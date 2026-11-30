@@ -1,18 +1,19 @@
-// Real photos of the dishes, for meals that have no photo of their own yet. These are openly
-// licensed pictures from Wikimedia Commons, credited wherever they're shown. A user's own
-// photo of the meal always wins over these.
+// Real photos of the dishes, for meals that have no photo of their own yet. All are public
+// domain (CC0) from Wikimedia Commons, so no credit is needed. A user's own photo of the meal
+// always wins over these.
 import type { Restaurant } from './types';
 
-export type DishPhoto = { src: number; by: string; license: string };
+/** `zoom` trims a photo's edges where something other than food crept in. */
+export type DishPhoto = { src: number; zoom?: number };
 
 const P = {
-  koobideh: { src: require('../../assets/dishes/koobideh.webp'), by: 'Anagoria', license: 'CC BY-SA 4.0' },
-  lamb_kebab: { src: require('../../assets/dishes/lamb_kebab.webp'), by: 'E4024', license: 'CC BY-SA 4.0' },
-  biryani: { src: require('../../assets/dishes/biryani.webp'), by: 'Chinchu.c', license: 'CC BY-SA 4.0' },
-  quesataco: { src: require('../../assets/dishes/quesataco.webp'), by: 'T.Tseng', license: 'CC BY 2.0' },
-  popcorn_chicken: { src: require('../../assets/dishes/popcorn_chicken.webp'), by: 'Gunjan Kayarkar', license: 'CC BY 4.0' },
-  shawarma_plate: { src: require('../../assets/dishes/shawarma_plate.webp'), by: 'CrunchySkies', license: 'CC BY-SA 3.0' },
-  musakhan: { src: require('../../assets/dishes/musakhan.webp'), by: 'Kokaly', license: 'CC BY-SA 3.0' },
+  koobideh: { src: require('../../assets/dishes/koobideh.webp') },
+  lamb_kebab: { src: require('../../assets/dishes/lamb_kebab.webp') },
+  biryani: { src: require('../../assets/dishes/biryani.webp') },
+  quesataco: { src: require('../../assets/dishes/quesataco.webp'), zoom: 1.24 },
+  popcorn_chicken: { src: require('../../assets/dishes/popcorn_chicken.webp') },
+  shawarma_plate: { src: require('../../assets/dishes/shawarma_plate.webp') },
+  musakhan: { src: require('../../assets/dishes/musakhan.webp') },
 } satisfies Record<string, DishPhoto>;
 
 /**
@@ -42,5 +43,3 @@ export function dishPhoto(dish: string | undefined, motif?: Restaurant['motif'])
       return undefined;
   }
 }
-
-export const credit = (p: DishPhoto) => `Photo: ${p.by} · Wikimedia Commons · ${p.license}`;
