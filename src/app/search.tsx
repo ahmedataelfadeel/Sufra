@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WORDMARK } from '../components/Header';
 import { Icon, type IconName } from '../components/Icon';
-import { PlaceThumb } from '../components/PlaceSheet';
 import { Avatar, T, Tap } from '../components/ui';
 import { Wordmark } from '../components/Wordmark';
 import { fmtMiles, matchedDish, matchesQuery, milesFrom, useStore } from '../data/store';
@@ -90,7 +89,6 @@ function Places({ q }: { q: string }) {
             const dish = matchedDish(r, q);
             return (
               <Tap key={r.id} onPress={() => open(r.id)} accessibilityLabel={`Open ${r.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: PAD, paddingVertical: 10 }}>
-                <PlaceThumb place={r} size={48} rounded={8} />
                 <View style={{ flex: 1 }}>
                   <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 17 }}>{r.name}</T>
                   <T numberOfLines={1} style={{ fontSize: 14, color: color.inkSoft }}>{dish ? `Has ${dish} · ` : ''}{r.cuisine} · {r.neighborhood} · {fmtMiles(milesFrom(r))}</T>

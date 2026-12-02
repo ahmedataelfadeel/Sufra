@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackBar, PageTitle } from '../../components/Header';
 import { Icon } from '../../components/Icon';
-import { CommunityLine, PlaceThumb } from '../../components/PlaceSheet';
+import { CommunityLine } from '../../components/PlaceSheet';
 import { AvatarStack, T, Tap } from '../../components/ui';
 import { fmtMiles, matchesQuery, milesFrom, useStore } from '../../data/store';
 import { usePrefs } from '../../data/usePrefs';
@@ -83,7 +83,6 @@ export default function ListDetail() {
               return (
                 <View key={rid} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: PAD, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: color.line }}>
                   <Tap onPress={() => router.push(`/restaurant/${rid}`)} accessibilityLabel={`Open ${p.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                    <PlaceThumb place={p} size={64} />
                     <View style={{ flex: 1 }}>
                       <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 17 }}>{p.name}</T>
                       <T numberOfLines={1} style={{ fontSize: 14, color: color.inkSoft }}>{p.cuisine} · {p.neighborhood} · {fmtMiles(milesFrom(p))}</T>
@@ -119,7 +118,6 @@ export default function ListDetail() {
               const inList = placeIds.includes(p.id);
               return (
                 <Tap key={p.id} onPress={() => toggle(p.id)} accessibilityLabel={`${inList ? 'Remove' : 'Add'} ${p.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: PAD, paddingVertical: 10 }}>
-                  <PlaceThumb place={p} size={52} rounded={8} />
                   <View style={{ flex: 1 }}>
                     <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 16 }}>{p.name}</T>
                     <T numberOfLines={1} style={{ fontSize: 14, color: color.inkSoft }}>{p.cuisine} · {fmtMiles(milesFrom(p))}</T>

@@ -47,7 +47,6 @@ export function PlaceSheet({ place, from, bare }: { place: Restaurant; from: { l
     <View style={bare ? { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14 } : ({ backgroundColor: color.paper, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, boxShadow: '0 -2px 12px rgba(0,0,0,0.08)' } as object)}>
       {!bare && <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: color.lineStrong, marginBottom: 12 }} />}
       <Tap onPress={() => router.push(`/restaurant/${place.id}`)} accessibilityLabel={`Open ${place.name}`} style={{ flexDirection: 'row', gap: 14 }}>
-        <PlaceThumb place={place} size={92} />
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <T numberOfLines={2} style={{ fontFamily: font.bold, fontSize: 21, lineHeight: 25, letterSpacing: -0.3 }}>{place.name}</T>
           <T numberOfLines={1} style={{ fontSize: 15, lineHeight: 21, color: color.inkSoft, marginTop: 2 }}>

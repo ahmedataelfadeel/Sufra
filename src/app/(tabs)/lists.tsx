@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '../../components/Icon';
 import { Mosaic } from '../../components/Mosaic';
-import { PlaceThumb } from '../../components/PlaceSheet';
 import { AvatarStack, priceLabel, Score, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
 import { fmtMiles, milesFrom, useStore } from '../../data/store';
@@ -75,7 +74,6 @@ export default function Lists() {
   ) : (
     rows.map(({ place: p, score }, i) => (
       <Tap key={p.id} onPress={() => router.push(`/restaurant/${p.id}`)} accessibilityLabel={`${i + 1}. ${p.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: PAD, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: color.line }}>
-        <PlaceThumb place={p} size={64} />
         <View style={{ flex: 1 }}>
           <T numberOfLines={2} style={{ fontFamily: font.bold, fontSize: 18, lineHeight: 23 }}>{tab === 'been' && sort === 'score' ? `${i + 1}. ` : ''}{p.name}</T>
           <T numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, color: color.ink, marginTop: 2 }}>{[priceLabel(p.price), p.cuisine].filter(Boolean).join(' · ')}</T>

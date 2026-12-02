@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PageTitle, Segment, WORDMARK } from '../../components/Header';
 import { Icon } from '../../components/Icon';
-import { CommunityLine, PlaceSheet, PlaceThumb } from '../../components/PlaceSheet';
+import { CommunityLine, PlaceSheet } from '../../components/PlaceSheet';
 import { PlacesMap } from '../../components/PlacesMap';
 import { Avatar, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
@@ -195,14 +195,13 @@ export default function Explore() {
             windowSize={7}
             keyboardShouldPersistTaps="handled"
             style={{ marginTop: space.sm }}
-            ItemSeparatorComponent={() => <View style={{ height: 1, marginLeft: PAD + 64 + 14, backgroundColor: color.line }} />}
+            ItemSeparatorComponent={() => <View style={{ height: 1, marginLeft: PAD, backgroundColor: color.line }} />}
             renderItem={({ item }) => {
               const dish = matchedDish(item, q);
               const saved = (wantToTry[me.id] ?? []).includes(item.id);
               return (
                 <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: PAD, paddingRight: PAD - 10, paddingVertical: 10, gap: 14 }}>
                   <Tap onPress={() => router.push(`/restaurant/${item.id}`)} accessibilityLabel={`Open ${item.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                    <PlaceThumb place={item} size={64} />
                     <View style={{ flex: 1 }}>
                       <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 17, lineHeight: 22 }}>{item.name}</T>
                       <T numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, color: color.inkSoft }}>
