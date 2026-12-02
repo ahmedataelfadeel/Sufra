@@ -12,10 +12,12 @@ import { Icon } from '@/components/Icon';
 import { PlateArt } from '@/components/PlateArt';
 import { Avatar, ButtonLink, Divider, EmptyScore, Score, dot, href, priceLabel } from '@/components/ui';
 import { useStore } from '@/lib/store';
+import { useBack } from '@/lib/back';
 
 function RestaurantPage() {
   const id = useSearchParams().get('id') ?? '';
   const router = useRouter();
+  const goBack = useBack();
   const { restaurant, stats, ratings, isFriend, me, wantToTry, toggleWant } = useStore();
   const place = restaurant(id);
   const st = stats(id);
@@ -41,7 +43,7 @@ function RestaurantPage() {
     <div className="pb-28 lg:pb-12">
       <div className="relative">
         <PlateArt place={place} className="block aspect-[16/9] w-full lg:aspect-[2/1]" />
-        <button type="button" onClick={() => router.back()} aria-label="Back" className="press absolute top-3 left-3 flex size-10 items-center justify-center rounded-full bg-paper hover:bg-card">
+        <button type="button" onClick={() => goBack()} aria-label="Back" className="press absolute top-3 left-3 flex size-11 items-center justify-center rounded-full bg-paper hover:bg-card">
           <Icon name="chevronLeft" size={22} />
         </button>
       </div>

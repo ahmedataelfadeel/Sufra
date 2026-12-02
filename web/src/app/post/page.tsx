@@ -9,10 +9,12 @@ import { FeedCard } from '@/components/FeedCard';
 import { Icon } from '@/components/Icon';
 import { Avatar, href } from '@/components/ui';
 import { useStore } from '@/lib/store';
+import { useBack } from '@/lib/back';
 
 function PostPage() {
   const id = useSearchParams().get('id') ?? '';
   const router = useRouter();
+  const goBack = useBack();
   const { ratings, user, me, comment } = useStore();
   const [draft, setDraft] = useState('');
   const rating = ratings.find((r) => r.id === id);
@@ -27,7 +29,7 @@ function PostPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center border-b border-line px-3 py-2">
-        <button type="button" onClick={() => router.back()} aria-label="Back" className="press flex size-11 items-center justify-center rounded-full hover:bg-sunken">
+        <button type="button" onClick={() => goBack()} aria-label="Back" className="press flex size-11 items-center justify-center rounded-full hover:bg-sunken">
           <Icon name="chevronLeft" size={24} />
         </button>
         <h1 className="flex-1 text-center text-heading font-semibold">Post</h1>
@@ -69,7 +71,7 @@ function PostPage() {
         <Avatar user={me} size={32} />
         <label className="flex-1">
           <span className="sr-only">Add a comment</span>
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a comment" className="h-10 w-full rounded-full bg-sunken px-4 text-body placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-maroon/40" />
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} placeholder="Add a comment" className="h-11 w-full rounded-full bg-sunken px-4 text-body placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-maroon/40" />
         </label>
         <button type="submit" aria-label="Send" disabled={!draft.trim()} className="press flex size-11 items-center justify-center rounded-full text-maroon disabled:text-faint">
           <Icon name="send" size={22} />

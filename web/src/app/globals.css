@@ -94,7 +94,11 @@
 }
 
 @layer base {
-  html { background: var(--color-paper); color: var(--color-ink); -webkit-tap-highlight-color: transparent; }
+  /* Phone layout has a fixed bar at the bottom (tab bar or the restaurant's action bar). */
+  html { scroll-padding-bottom: 96px; }
+  @media (width >= 64rem) { html { scroll-padding-bottom: 0; } }
+  ::selection { background: color-mix(in srgb, var(--color-maroon) 18%, transparent); }
+  html { caret-color: var(--color-maroon); background: var(--color-paper); color: var(--color-ink); -webkit-tap-highlight-color: transparent; }
   body { font-family: var(--font-sans); font-size: 16px; line-height: 24px; }
   :focus-visible { outline: 2px solid var(--color-maroon); outline-offset: 2px; border-radius: 4px; }
   input:focus-visible, textarea:focus-visible { outline: none; }
@@ -107,17 +111,17 @@
   &:active { transform: scale(0.97); }
 }
 
-/* Small label. Sentence case, no tracking: no all-caps labels anywhere. */
+/* Label above a field or list: caption size (12/16) at 600. Sentence case, no all-caps. */
 @utility eyebrow {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
 }
 
-/* Section titles: sentence case, 17/700. */
+/* Section titles: sentence case, the heading size (18/24) at 700. */
 @utility section-title {
-  font-size: 17px;
-  line-height: 22px;
+  font-size: 18px;
+  line-height: 24px;
   font-weight: 700;
   letter-spacing: -0.2px;
 }

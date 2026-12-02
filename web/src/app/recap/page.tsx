@@ -10,6 +10,7 @@ import { Icon } from '@/components/Icon';
 import { PlateArt } from '@/components/PlateArt';
 import { Avatar, Button, Score, cx } from '@/components/ui';
 import { useMyRecap } from '@/lib/recap';
+import { useBack } from '@/lib/back';
 
 const CARD_MS = 6000;
 
@@ -35,10 +36,11 @@ const Follow = ({ children, step = 1 }: { children: ReactNode; step?: number }) 
 function RecapPage() {
   const recap = useMyRecap();
   const router = useRouter();
+  const goBack = useBack();
   const start = Number(useSearchParams().get('card') ?? 0) || 0;
   const [i, setI] = useState(start);
   const [paused, setPaused] = useState(false);
-  const cards = useMemo(() => (recap ? makeCards(recap, () => router.back()) : []), [recap, router]);
+  const cards = useMemo(() => (recap ? makeCards(recap, () => goBack()) : []), [recap, router, goBack]);
   const n = cards.length;
   const next = useCallback(() => setI((x) => Math.min(x + 1, n - 1)), [n]);
   const back = useCallback(() => setI((x) => Math.max(x - 1, 0)), []);
@@ -47,11 +49,11 @@ function RecapPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight' || e.key === ' ') next();
       if (e.key === 'ArrowLeft') back();
-      if (e.key === 'Escape') router.back();
+      if (e.key === 'Escape') goBack();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, back, router]);
+  }, [next, back, router, goBack]);
 
   if (!recap) {
     return (
@@ -89,7 +91,7 @@ function RecapPage() {
 
       <div className="mt-3 flex items-center">
         <p className={cx('eyebrow flex-1', g.soft)}>Sufra · {recap.monthName} recap</p>
-        <button type="button" onClick={() => router.back()} aria-label="Close recap" className={cx('press -mr-2 flex size-11 items-center justify-center rounded-full', g.fg)}>
+        <button type="button" onClick={() => goBack()} aria-label="Close recap" className={cx('press -mr-2 flex size-11 items-center justify-center rounded-full', g.fg)}>
           <Icon name="close" size={24} />
         </button>
       </div>

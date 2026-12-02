@@ -7,6 +7,7 @@ import { Suspense, useMemo, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { Button, Tabs, cx } from '@/components/ui';
 import { useStore } from '@/lib/store';
+import { useBack } from '@/lib/back';
 
 type Mode = 'pickup' | 'delivery';
 type Step = 'menu' | 'checkout' | 'sent';
@@ -18,6 +19,7 @@ type Step = 'menu' | 'checkout' | 'sent';
 function OrderPage() {
   const id = useSearchParams().get('id') ?? '';
   const router = useRouter();
+  const goBack = useBack();
   const { restaurant, me } = useStore();
   const place = restaurant(id);
   const menu = useMemo(() => (place ? demoMenu(place) : []), [place]);
@@ -55,7 +57,7 @@ function OrderPage() {
           </ol>
           <p className="mt-8 rounded-md bg-sunken p-3 text-small text-ink-soft">This is a demo order. Nothing was charged and nothing was sent to {place.name}.</p>
         </div>
-        <Button onClick={() => router.back()} className="w-full">
+        <Button onClick={() => goBack()} className="w-full">
           Done
         </Button>
       </div>
@@ -65,7 +67,7 @@ function OrderPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center border-b border-line px-3 py-2">
-        <button type="button" onClick={() => (step === 'checkout' ? setStep('menu') : router.back())} aria-label="Back" className="press flex size-11 items-center justify-center rounded-full hover:bg-sunken">
+        <button type="button" onClick={() => (step === 'checkout' ? setStep('menu') : goBack())} aria-label="Back" className="press flex size-11 items-center justify-center rounded-full hover:bg-sunken">
           <Icon name="chevronLeft" size={24} />
         </button>
         <h1 className="flex-1 truncate text-center text-heading font-semibold">{step === 'checkout' ? 'Checkout' : `Order from ${place.name}`}</h1>
@@ -152,7 +154,7 @@ function OrderPage() {
           </dl>
           <label className="mt-5 block">
             <span className="eyebrow mb-2 block text-muted">Note for the restaurant</span>
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Extra garlic sauce, no onions…" className="h-11 w-full rounded-md border border-line-strong bg-card px-3 text-body placeholder:text-muted focus:border-maroon focus:outline-none" />
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Extra garlic sauce, no onions…" className="h-11 w-full rounded-md border border-line-strong bg-card px-3 text-body placeholder:text-muted focus:border-maroon focus:outline-none" />
           </label>
           <div className="mt-5 rounded-md border border-line bg-card p-3 text-small">
             <p className="font-semibold">{mode === 'pickup' ? `Pickup for ${me.name.split(' ')[0]}` : 'Deliver to USC campus'}</p>

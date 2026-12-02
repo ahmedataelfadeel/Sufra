@@ -1,3 +1,4 @@
+import type { JSX } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { Shell } from '@/components/Shell';

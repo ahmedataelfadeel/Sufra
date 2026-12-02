@@ -29,14 +29,14 @@ export default function Feed() {
     <div>
       <header className="relative flex h-14 items-center px-5 pt-2 lg:h-auto lg:px-6 lg:pt-8">
         <Wordmark className="lg:hidden" />
-        <h1 className="hidden text-[26px] leading-8 font-extrabold tracking-[-0.6px] lg:block">Feed</h1>
+        <h1 className="hidden text-display font-semibold tracking-[-0.6px] lg:block">Feed</h1>
         <span className="flex-1" />
         <button
           type="button"
           onClick={() => setBell((v) => !v)}
           aria-label="Notifications"
           aria-expanded={bell}
-          className="press -mr-2.5 flex size-11 items-center justify-center rounded-full text-ink hover:bg-sunken"
+          className="press -mr-3 flex size-11 items-center justify-center rounded-full text-ink hover:bg-sunken"
         >
           <Icon name="bell" size={22} />
         </button>
@@ -53,7 +53,7 @@ export default function Feed() {
         <section className="mt-5 xl:hidden">
           <div className="flex items-center px-5 lg:px-6">
             <h2 className="section-title flex-1">Where friends ate this week</h2>
-            <Link href="/friends/" className="-mr-2 flex min-h-11 items-center px-2 text-[15px] font-semibold text-maroon hover:underline">
+            <Link href="/friends/" className="-mr-2 flex min-h-11 items-center px-2 text-small font-semibold text-maroon hover:underline">
               See all
             </Link>
           </div>
@@ -65,11 +65,11 @@ export default function Feed() {
                     <Photo src={photo} alt={`Food at ${place.name}`} className="h-[132px] w-full" />
                     <Score value={avg} size="sm" className="absolute top-2 right-2" />
                   </span>
-                  <span className="mt-2 block truncate text-[15px] leading-5 font-bold group-hover:underline">{place.name}</span>
-                  <span className="block truncate text-[13px] leading-[18px] text-ink-soft">
+                  <span className="mt-2 block truncate text-body font-bold group-hover:underline">{place.name}</span>
+                  <span className="block truncate text-small text-ink-soft">
                     {place.cuisine} · {place.neighborhood}
                   </span>
-                  <span className="mt-1.5 flex items-center gap-1.5 text-[13px] text-ink-soft">
+                  <span className="mt-2 flex items-center gap-2 text-small text-ink-soft">
                     <AvatarStack users={friends} size={20} />
                     {friends.length} {friends.length === 1 ? 'friend' : 'friends'}
                   </span>
