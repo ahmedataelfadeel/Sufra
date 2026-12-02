@@ -41,6 +41,34 @@ export const publicPhotosConfigured = () => source !== edgeFunctionSource || (!!
 
 export type GalleryPhoto = { uri: string; credit: string };
 
+// One request per place per session, shared by thumbnails and the restaurant page.
+const cache = new Map<string, Promise<PublicPhoto[]>>();
+const loadOnce = (place: Restaurant) => {
+  let p = cache.get(place.id);
+  if (!p) {
+    p = source.load(place).catch(() => []);
+    cache.set(place.id, p);
+  }
+  return p;
+};
+
+/** The first public photo of a place (what a maps search shows first), once a provider is configured. */
+export function usePlaceCover(place: Restaurant | undefined) {
+  const [cover, setCover] = useState<GalleryPhoto | null>(null);
+  useEffect(() => {
+    if (!place || place.cover || !publicPhotosConfigured()) return;
+    let live = true;
+    loadOnce(place).then((ps) => {
+      const p = ps[0];
+      if (live && p) setCover({ uri: p.url, credit: p.author ? `Photo by ${p.author} · ${p.source}` : `Photo via ${p.source}` });
+    });
+    return () => {
+      live = false;
+    };
+  }, [place?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return cover;
+}
+
 /**
  * Loads public photos once when the restaurant page opens (one call per visit).
  * Falls back to friends' photos, then to nothing (the page shows a plain box).
@@ -50,10 +78,7 @@ export function useGalleryPhotos(place: Restaurant | undefined, friendRatings: R
   useEffect(() => {
     if (!place) return;
     let live = true;
-    source
-      .load(place)
-      .catch(() => [])
-      .then((p) => live && setPublic(p));
+    loadOnce(place).then((p) => live && setPublic(p));
     return () => {
       live = false;
     };

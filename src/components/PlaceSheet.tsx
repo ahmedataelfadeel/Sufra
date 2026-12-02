@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { usePlaceCover } from '../data/photos';
 import { fmtMiles, milesFrom, useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
 import { color, font, space } from '../theme';
@@ -10,7 +11,9 @@ import { Photo, T, Tap } from './ui';
 /** A place's thumbnail: a real photo of the place or a meal there. Never a drawing: with no photo it's a plain tile with the name's initials. */
 export function PlaceThumb({ place, size, rounded = 10 }: { place: Restaurant; size: number; rounded?: number }) {
   const { ratings } = useStore();
+  const found = usePlaceCover(place);
   if (place.cover) return <Photo uri={place.cover.uri} width={size} height={size} alt={`${place.name}, outside`} rounded={rounded} />;
+  if (found) return <Photo uri={found.uri} width={size} height={size} alt={`${place.name}`} rounded={rounded} />;
   const shot = ratings.find((r) => r.restaurantId === place.id && r.photoUri);
   if (shot?.photoUri) return <Photo uri={shot.photoUri} width={size} height={size} alt={`${shot.dish ?? 'Food'} at ${place.name}`} rounded={rounded} />;
   return <InitialsTile name={place.name} size={size} rounded={rounded} />;
