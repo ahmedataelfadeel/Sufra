@@ -43,7 +43,7 @@ function TabBar({ state, navigateToTab }: { state: { index: number; routes: { na
       <Tap key={i.name} haptic onPress={() => {
           const route = state.routes.find((r) => r.name === i.name);
           if (route) navigateToTab(route.key);
-        }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 52, marginHorizontal: 3, borderRadius: 26, backgroundColor: on ? color.sunken : 'transparent' }} accessibilityLabel={on ? `${i.label}, selected` : i.label}>
+        }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 52 }} accessibilityLabel={on ? `${i.label}, selected` : i.label}>
         {i.name === 'me' ? (
           <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: on ? 2 : 0, borderColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
             <Avatar user={me} size={on ? 22 : 26} />
@@ -58,16 +58,14 @@ function TabBar({ state, navigateToTab }: { state: { index: number; routes: { na
     );
   };
   return (
-    <View style={{ backgroundColor: color.paper, paddingHorizontal: 14, paddingTop: 6, paddingBottom: Math.max(insets.bottom, space.sm) }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 64, borderRadius: 32, backgroundColor: color.paper, borderWidth: 1, borderColor: color.line, boxShadow: '0 4px 18px rgba(25,25,23,0.12)' } as object}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: color.paper, borderTopWidth: 1, borderTopColor: color.line, paddingTop: 4, paddingBottom: Math.max(insets.bottom, space.sm) }}>
       {items.slice(0, 2).map(tab)}
       <Tap haptic onPress={() => router.push('/rate')} accessibilityLabel="Rate a spot" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 52 }}>
-        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(116,59,41,0.35)' } as object}>
-          <Icon name="plus" size={24} color={color.white} strokeWidth={2.2} />
+        <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="plus" size={22} color={color.white} strokeWidth={2} />
         </View>
       </Tap>
       {items.slice(2).map(tab)}
-    </View>
     </View>
   );
 }

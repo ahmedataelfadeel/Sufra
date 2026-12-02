@@ -17,7 +17,7 @@ import { usePrefs } from '../../data/usePrefs';
 import { useAppWidth } from '../../layout';
 import { color, font, PAD, radius, space } from '../../theme';
 
-const HERO_H = 330;
+const HERO_H = 260;
 /** Side padding for the header block, a little wider than the rest, like the reference. */
 const SIDE = 20;
 
@@ -63,34 +63,23 @@ export default function RestaurantScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xxxl }}>
         {/* Where it is: a map with the place pinned, and the name over it. */}
         <View style={{ height: heroH, backgroundColor: color.sunken }}>
-          <PlacesMap places={[place]} center={place} selectedId={place.id} onSelect={() => {}} onSearchArea={() => {}} bottomInset={120} />
-          <Svg pointerEvents="none" width={width} height={170} style={{ position: 'absolute', bottom: 0, left: 0 }}>
-            <Defs>
-              <LinearGradient id="mapFade" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={color.paper} stopOpacity={0} />
-                <Stop offset="0.55" stopColor={color.paper} stopOpacity={0.85} />
-                <Stop offset="1" stopColor={color.paper} stopOpacity={1} />
-              </LinearGradient>
-            </Defs>
-            <Rect x={0} y={0} width={width} height={170} fill="url(#mapFade)" />
-          </Svg>
+          <PlacesMap places={[place]} center={place} selectedId={place.id} onSelect={() => {}} onSearchArea={() => {}} />
           <View style={{ position: 'absolute', top: insets.top + space.sm, left: PAD - 6, right: PAD - 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <RoundBtn icon="chevronLeft" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
             <View style={{ flex: 1 }} />
             <RoundBtn icon={saved ? 'bookmarkFill' : 'bookmark'} label={saved ? 'Saved to want to try' : 'Save to want to try'} onPress={() => toggleWant(id)} />
             <RoundBtn icon="share" label="Share" onPress={share} />
           </View>
-          <View pointerEvents="box-none" style={{ position: 'absolute', left: SIDE, right: SIDE, bottom: space.md, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-            <T style={{ flex: 1, fontFamily: font.extrabold, fontSize: 34, lineHeight: 38, letterSpacing: -0.8 }}>{place.name}</T>
-            <Tap onPress={() => router.push({ pathname: '/rate', params: { id } })} accessibilityLabel={mine ? 'Rate again' : 'Rate it'} style={{ height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: mine ? color.sunken : color.maroon, borderWidth: mine ? 1 : 0, borderColor: color.lineStrong, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {mine && <Icon name="check" size={16} color={color.maroon} strokeWidth={2.4} />}
-              <T style={{ fontFamily: font.semibold, fontSize: 16, color: mine ? color.ink : color.white }}>{mine ? 'Rate again' : 'Rate it'}</T>
-            </Tap>
-          </View>
         </View>
 
-        <View style={{ paddingHorizontal: SIDE, paddingTop: space.xs }}>
-          <T style={{ fontSize: 15, color: color.inkSoft }}>{place.address}</T>
+        <View style={{ paddingHorizontal: SIDE, paddingTop: space.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            <T style={{ flex: 1, fontFamily: font.extrabold, fontSize: 30, lineHeight: 35, letterSpacing: -0.6 }}>{place.name}</T>
+            <Tap onPress={() => router.push({ pathname: '/rate', params: { id } })} accessibilityLabel={mine ? 'Rate again' : 'Rate it'} style={{ height: 40, paddingHorizontal: 16, marginTop: 2, borderRadius: 10, backgroundColor: mine ? color.paper : color.maroon, borderWidth: mine ? 1 : 0, borderColor: color.lineStrong, justifyContent: 'center' }}>
+              <T style={{ fontFamily: font.semibold, fontSize: 15, color: mine ? color.ink : color.white }}>{mine ? 'Rate again' : 'Rate it'}</T>
+            </Tap>
+          </View>
+          <T style={{ fontSize: 15, color: color.inkSoft, marginTop: 4 }}>{place.address}</T>
 
           {/* Stars and review count, from real ratings only. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.sm }}>
@@ -145,7 +134,6 @@ export default function RestaurantScreen() {
 
         {/* Quick actions, as rounded pills in a row. */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: SIDE, paddingTop: space.lg }}>
-          <Pill label={mine ? 'Rank it again' : 'Rank it'} onPress={() => router.push({ pathname: '/rate', params: { id } })} />
           <Pill label={saved ? 'Saved' : 'Want to try'} onPress={() => toggleWant(id)} />
           <Pill label="Directions" onPress={directions} />
           <Pill label="Order" onPress={() => router.push({ pathname: '/order', params: { id } })} />
@@ -278,7 +266,7 @@ function Pill({ label, onPress }: { label: string; onPress: () => void }) {
 
 function RoundBtn({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Tap onPress={onPress} accessibilityLabel={label} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' } as object}>
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color.paper, borderWidth: 1, borderColor: color.lineStrong, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={21} color={color.ink} strokeWidth={1.8} />
     </Tap>
   );

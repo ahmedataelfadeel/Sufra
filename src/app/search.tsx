@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, Share, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WORDMARK } from '../components/Header';
@@ -8,7 +8,6 @@ import { Icon, type IconName } from '../components/Icon';
 import { PlaceThumb } from '../components/PlaceSheet';
 import { Avatar, T, Tap } from '../components/ui';
 import { Wordmark } from '../components/Wordmark';
-import { useHere } from '../data/location';
 import { fmtMiles, matchedDish, matchesQuery, milesFrom, useStore } from '../data/store';
 import { usePrefs } from '../data/usePrefs';
 import { color, font, PAD, space } from '../theme';
@@ -46,7 +45,7 @@ export default function Search() {
       </View>
 
       {/* Query */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, marginHorizontal: PAD, marginTop: space.lg, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: color.lineStrong }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, marginHorizontal: PAD, marginTop: space.md, paddingHorizontal: 14, borderRadius: 10, backgroundColor: color.sunken }}>
         <Icon name="search" size={20} strokeWidth={1.7} />
         <TextInput
           value={q}
@@ -73,7 +72,6 @@ export default function Search() {
 function Places({ q }: { q: string }) {
   const { restaurants, recents, addRecent, removeRecent, restaurant } = useStore();
   const { visible, answered } = usePrefs();
-  const here = useHere();
   const results = useMemo(() => {
     const t = q.trim();
     if (!t) return [];
@@ -86,27 +84,6 @@ function Places({ q }: { q: string }) {
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxxl }}>
-      {/* Where */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, marginHorizontal: PAD, marginTop: space.sm, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: color.lineStrong }}>
-        <Icon name="navigateFill" size={18} color={color.maroon} />
-        <T style={{ flex: 1, fontSize: 17 }}>{here.coords ? 'Near you' : 'Near USC, Los Angeles'}</T>
-      </View>
-
-      {/* Shortcuts */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: PAD, gap: space.sm }}>
-        {([
-          ['Map', 'map', () => router.push('/explore')],
-          ['Trending', 'trend', () => router.push({ pathname: '/friends', params: { scope: 'all' } })],
-          ['Friends’ picks', 'people', () => router.push('/friends')],
-          ['Saved', 'bookmark', () => router.push('/list/want')],
-        ] as const).map(([label, icon, go]) => (
-          <Tap key={label} onPress={go} accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 16, borderRadius: 19, borderWidth: 1, borderColor: color.lineStrong }}>
-            <Icon name={icon as IconName} size={14} strokeWidth={1.8} />
-            <T style={{ fontFamily: font.medium, fontSize: 15 }}>{label}</T>
-          </Tap>
-        ))}
-      </ScrollView>
-
       {q.trim() ? (
         results.length ? (
           results.map((r) => {
@@ -154,10 +131,10 @@ function Places({ q }: { q: string }) {
 }
 
 function People({ q }: { q: string }) {
-  const { users, me, relation, requestFriend, cancelRequest, acceptRequest, hiddenSuggestions, hideSuggestion } = useStore();
+  const { users, me, relation, requestFriend, cancelRequest, acceptRequest } = useStore();
   const t = q.trim().toLowerCase().replace(/^@/, '');
   const matches = useMemo(() => users.filter((u) => u.id !== me.id && t && (u.name.toLowerCase().includes(t) || u.handle.toLowerCase().includes(t))), [users, me.id, t]);
-  const suggested = users.filter((u) => u.id !== me.id && relation(u.id) !== 'friend' && !(hiddenSuggestions ?? []).includes(u.id));
+  const suggested = users.filter((u) => u.id !== me.id && relation(u.id) !== 'friend');
 
   const action = (id: string) => {
     const rel = relation(id);
@@ -166,7 +143,6 @@ function People({ q }: { q: string }) {
       : rel === 'outgoing' ? { label: 'Requested', go: () => cancelRequest(id), solid: false }
       : { label: 'Friends', go: () => router.push(`/user/${id}`), solid: false };
   };
-  const invite = () => Share.share({ message: 'Join me on Sufra, where friends rate halal spots.' }).catch(() => {});
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xxxl }}>
@@ -192,41 +168,22 @@ function People({ q }: { q: string }) {
         )
       ) : (
         <>
-          {/* Invite */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: PAD, marginTop: space.lg, padding: 14, borderRadius: 12, backgroundColor: color.sunken }}>
-            <View style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="send" size={20} color={color.maroon} strokeWidth={1.7} />
-            </View>
-            <T style={{ flex: 1, fontSize: 16, lineHeight: 21 }}>Bring your people. Sufra only works with friends.</T>
-            <Tap onPress={invite} accessibilityLabel="Invite friends" style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: color.maroon, justifyContent: 'center' }}>
-              <T style={{ fontFamily: font.semibold, fontSize: 15, color: color.white }}>Invite</T>
-            </Tap>
-          </View>
-
-          <T style={{ paddingHorizontal: PAD, marginTop: space.xl, fontFamily: font.bold, fontSize: 20 }}>People you might know</T>
+          <T style={{ paddingHorizontal: PAD, marginTop: space.lg, marginBottom: space.xs, fontFamily: font.semibold, fontSize: 15, color: color.inkSoft }}>People you may know</T>
           {suggested.length === 0 ? (
-            <T style={{ paddingHorizontal: PAD, marginTop: space.sm, fontSize: 15, color: color.inkSoft }}>No suggestions right now.</T>
+            <T style={{ paddingHorizontal: PAD, fontSize: 15, color: color.inkSoft }}>No suggestions right now.</T>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: PAD, gap: 12 }}>
-              {suggested.map((u) => {
-                const a = action(u.id);
-                return (
-                  <View key={u.id} style={{ width: 170, alignItems: 'center', padding: 14, paddingTop: 18, borderRadius: 12, borderWidth: 1, borderColor: color.lineStrong }}>
-                    <Tap onPress={() => hideSuggestion(u.id)} accessibilityLabel={`Hide ${u.name}`} style={{ position: 'absolute', top: 4, right: 4, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon name="close" size={15} color={color.inkSoft} strokeWidth={1.8} />
-                    </Tap>
-                    <Tap onPress={() => router.push(`/user/${u.id}`)} accessibilityLabel={u.name} style={{ alignItems: 'center' }}>
-                      <Avatar user={u} size={88} />
-                      <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 17, marginTop: 10 }}>{u.name}</T>
-                      <T numberOfLines={1} style={{ fontSize: 14, color: color.inkSoft }}>@{u.handle}</T>
-                    </Tap>
-                    <View style={{ marginTop: 12, alignSelf: 'stretch' }}>
-                      <Pill {...a} name={u.name} stretch />
-                    </View>
+            suggested.map((u) => (
+              <View key={u.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: PAD, paddingVertical: 10 }}>
+                <Tap onPress={() => router.push(`/user/${u.id}`)} accessibilityLabel={u.name} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Avatar user={u} size={44} />
+                  <View style={{ flex: 1 }}>
+                    <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 16 }}>{u.name}</T>
+                    <T numberOfLines={1} style={{ fontSize: 14, color: color.inkSoft }}>@{u.handle}</T>
                   </View>
-                );
-              })}
-            </ScrollView>
+                </Tap>
+                <Pill {...action(u.id)} name={u.name} />
+              </View>
+            ))
           )}
         </>
       )}

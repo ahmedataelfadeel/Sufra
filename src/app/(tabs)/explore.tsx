@@ -137,10 +137,6 @@ export default function Explore() {
 
       {/* Floating title */}
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: color.paper, boxShadow: '0 2px 10px rgba(0,0,0,0.15)' } as object}>
-          <Wordmark size={18} />
-          <T style={{ fontFamily: font.bold, fontSize: 16 }}>Explore</T>
-        </View>
         <View style={{ flex: 1 }} />
         {only && (
           <Tap onPress={() => setOnly(null)} accessibilityLabel="Show all spots" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: color.mustard }}>
@@ -151,18 +147,18 @@ export default function Explore() {
       </View>
 
       {/* The sheet */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: sheetH, backgroundColor: color.paper, borderTopLeftRadius: 18, borderTopRightRadius: 18, boxShadow: '0 -4px 18px rgba(0,0,0,0.12)' } as object}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: sheetH, backgroundColor: color.paper, borderTopLeftRadius: 14, borderTopRightRadius: 14, borderTopWidth: 1, borderColor: color.lineStrong }}>
         <Tap onPress={() => setExpanded((e) => !e)} accessibilityLabel={expanded ? 'Show more map' : 'Show the full list'} style={{ height: 26, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: color.lineStrong }} />
         </Tap>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginHorizontal: PAD, paddingHorizontal: 14, borderRadius: 24, backgroundColor: color.sunken }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, marginHorizontal: PAD, paddingHorizontal: 14, borderRadius: 10, backgroundColor: color.sunken }}>
           <Icon name="search" size={20} strokeWidth={1.7} />
           <TextInput
             ref={input as never}
             value={q}
             onChangeText={setQ}
             onFocus={() => setExpanded(true)}
-            placeholder="What are you craving?"
+            placeholder="Search a spot or dish"
             placeholderTextColor={color.inkSoft}
             style={{ flex: 1, height: 48, fontFamily: font.body, fontSize: 17, color: color.ink, outlineWidth: 0 } as object}
             accessibilityLabel="Search a spot or dish"

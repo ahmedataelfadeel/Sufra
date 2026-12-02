@@ -214,7 +214,7 @@ export default function Lists() {
       </ScrollView>
 
       {tab !== 'lists' && rows.length > 0 && (
-        <Tap onPress={() => router.push({ pathname: '/explore', params: { only: tab, k: String(Date.now()) } })} accessibilityLabel="View these spots on the map" style={{ position: 'absolute', right: PAD, bottom: 18, height: 50, paddingHorizontal: 20, borderRadius: 25, backgroundColor: color.maroon, flexDirection: 'row', alignItems: 'center', gap: 8, boxShadow: '0 4px 14px rgba(0,0,0,0.2)' } as object}>
+        <Tap onPress={() => router.push({ pathname: '/explore', params: { only: tab, k: String(Date.now()) } })} accessibilityLabel="View these spots on the map" style={{ position: 'absolute', right: PAD, bottom: 18, height: 46, paddingHorizontal: 18, borderRadius: 10, backgroundColor: color.maroon, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon name="map" size={20} color={color.white} strokeWidth={1.8} />
           <T style={{ fontFamily: font.semibold, fontSize: 17, color: color.white }}>View map</T>
         </Tap>

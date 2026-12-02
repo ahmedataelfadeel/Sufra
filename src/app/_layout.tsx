@@ -84,7 +84,6 @@ export default function RootLayout() {
               <Stack.Screen name="edit-profile" options={{ presentation: "modal" }} />
               <Stack.Screen name="leaderboard" />
               <Stack.Screen name="list/[id]" />
-              <Stack.Screen name="guide/[key]" />
               <Stack.Screen name="search" options={{ animation: "fade" }} />
               <Stack.Screen name="new-list" options={{ presentation: "modal" }} />
               <Stack.Screen name="rate" options={{ presentation: "modal" }} />

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { rankOf, timeAgo, useStore } from '../data/store';
@@ -94,10 +94,9 @@ function Meta({ icon, text }: { icon: 'pin' | 'hash'; text: string }) {
   );
 }
 
-/** Full-width square photo. Double-tap to like, with a heart that pops and fades. */
+/** Full-width square photo. Double-tap to like. */
 function DoubleTapPhoto({ uri, size, alt, onDouble }: { uri: string; size: number; alt: string; onDouble: () => void }) {
   const last = useRef(0);
-  const [burst, setBurst] = useState(0);
   return (
     <Pressable
       accessibilityLabel={`${alt}. Double-tap to like`}
@@ -105,30 +104,12 @@ function DoubleTapPhoto({ uri, size, alt, onDouble }: { uri: string; size: numbe
         const now = Date.now();
         if (now - last.current < 300) {
           onDouble();
-          setBurst((b) => b + 1);
           last.current = 0;
         } else last.current = now;
       }}
       style={{ marginTop: space.md, marginHorizontal: -PAD }}
     >
       <Photo uri={uri} width={size} height={size} alt={alt} rounded={0} />
-      {burst > 0 && <Burst key={burst} />}
     </Pressable>
-  );
-}
-
-function Burst() {
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setOn(false), 700);
-    return () => clearTimeout(t);
-  }, []);
-  if (!on) return null;
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-      <Reveal trigger={1} fromScale={0.4} ms={duration.select}>
-        <Icon name="heartFill" size={96} color={color.white} strokeWidth={0} />
-      </Reveal>
-    </View>
   );
 }
