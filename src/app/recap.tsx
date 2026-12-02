@@ -1,5 +1,5 @@
 // Monthly recap, "<Month>'s Plates", told as "The Table". The first screen is your table:
-// every plate is a meal you ranked this month. Tap a plate and it lifts up and tells you
+// every empty plate is a meal you ranked this month. Tap a plate and it lifts up and tells you
 // something: your #1, your menu of cuisines, the tab, your seat, or that meal's own story.
 // Inside a story, tap the right side (or swipe left) for the next plate, the left side for
 // the one before. The last story is a share card.
@@ -309,8 +309,6 @@ function YourTable(props: {
     const isLifting = lifting === s.id;
     const place = restaurant(s.rating!.restaurantId);
     const name = place.name;
-    // Full until you open it; then it's eaten, and stays empty on the table.
-    const eaten = seen.has(s.id) || isLifting;
     return (
       <Animated.View key={s.id} style={[{ position: 'absolute', left, top, zIndex: isLifting ? 10 : 1 }, drop(reduced, delay)]}>
         <Tap onPress={() => onOpen(s.id)} accessibilityLabel={`Plate ${s.n}, ${name}${seen.has(s.id) ? ', opened' : ''}`}>
@@ -328,7 +326,7 @@ function YourTable(props: {
               alt={`${s.rating!.dish ?? 'A plate'} from ${name}`}
               dish={undefined}
               seed={s.rating!.id}
-              empty={eaten}
+              empty
               tilt={isLifting ? 0 : 30}
               lift={isLifting ? 14 : 0}
             />
