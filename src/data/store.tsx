@@ -27,7 +27,7 @@ type State = {
   orders: OrderRecord[];
 };
 
-const KEY = 'sufra:v4';
+const KEY = 'sufra:v5'; // v5: seeded reviews removed
 const initial: State = { ratings: seed.ratings, follows: seed.follows, requests: seed.requests, wantToTry: seed.wantToTry, prefs: null, orders: [] };
 
 export * from './queries';

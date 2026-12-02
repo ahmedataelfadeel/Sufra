@@ -227,74 +227,8 @@ export const restaurants: Restaurant[] = [
   ...(certifiedData.places as Imported[]).filter((p) => !curatedNames.has(p.name.toLowerCase())).map(fromCertifier),
 ];
 
-const H = 60 * 60 * 1000;
-const D = 24 * H;
-const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
-
-type R = [user: string, place: string, score: number, when: number, review?: string, dish?: string];
-
-const raw: R[] = [
-  ['u_yasa', 'r_fatimas', 5, 2 * H, 'Birria tacos AND shawarma on one menu. Worth the drive to Downey.', 'birria tacos'],
-  ['u_moussa', 'r_anwars', 4.5, 5 * H, 'Ten minutes from campus on the J line. Generous plates.', 'shawarma plate'],
-  ['u_rahat', 'r_biriyani', 5, 9 * H, 'The biryani is the move. Big portions, easy on the wallet.', 'biryani'],
-  ['u_mohammed', 'r_dogschicks', 5, 14 * H, 'Hot chicken at 1am. Skip the chili sauce, it’s the one thing that isn’t halal.', 'hot chicken'],
-  ['u_ahmed', 'r_dogschicks', 4.5, 1 * D, 'Loaded dogs are a whole meal.', 'hot dogs'],
-  ['u_rahat', 'r_dogschicks', 5, 1.2 * D, 'Okay everyone was right.'],
-  ['u_layla', 'r_papi', 5, 1.4 * D, 'Quesataco with consomé. Churros after.', 'quesataco'],
-  ['u_ahmed', 'r_fatimas', 4.5, 1.6 * D, 'Get the loaded fries for the table.', 'loaded fries'],
-  ['u_yasa', 'r_cedars', 5, 2 * D, 'Tacos in the back of a halal butcher. You can’t beat that.', 'birria quesadilla'],
-  ['u_moussa', 'r_banadir', 5, 2.3 * D, 'Goat and rice with a banana on the side, the right way.', 'goat and rice'],
-  ['u_hamza', 'r_urbanskillet', 4.5, 2.5 * D, 'Fully zabiha burgers. Lamb bacon is a revelation.', 'lamb bacon burger'],
-  ['u_sumaya', 'r_banadir', 5, 3 * D, 'Chicken suqaar, tea after. Feels like home.', 'chicken suqaar'],
-  ['u_mohammed', 'r_jerusalem', 4.5, 3.2 * D, 'Musakhan for the group. Lemon garlic chicken for me.', 'musakhan'],
-  ['u_rahat', 'r_zamzam', 5, 3.5 * D, 'Karachi biryani, hand-slaughtered meat. The real deal.', 'karachi biryani'],
-  ['u_bilal', 'r_supdumpling', 4.5, 4 * D, 'Halal soup dumplings in the mall. Didn’t think I’d see the day.', 'soup dumplings'],
-  ['u_noor', 'r_hummushouse', 4.5, 4.2 * D, 'Turkish, Lebanese and a burger on one menu. Everyone wins.', 'shawarma'],
-  ['u_ahmed', 'r_quebobs', 4.5, 4.5 * D, 'Surf & turf skewers. Zabiha menu, close to campus.', 'surf & turf kebab'],
-  ['u_yasa', 'r_shandiz', 4, 5 * D, 'Koobideh and rice, fast and cheap. Good lunch near the Fashion District.', 'koobideh'],
-  ['u_moussa', 'r_cedars', 4.5, 5.5 * D, 'Grabbed meat from the market and tacos for the ride home.', 'carne asada tacos'],
-  ['u_layla', 'r_jerusalem', 4.5, 6 * D, 'Falafel pita is perfect.', 'falafel pita'],
-  ['u_mohammed', 'r_urbanskillet', 4, 6.5 * D, 'Good burger, far from campus. Worth it on a weekend.', 'burger'],
-  ['u_rahat', 'r_anwars', 4, 7 * D, 'Solid Mediterranean plates downtown.'],
-  ['u_omar', 'r_anwars', 4.5, 7.5 * D, 'My default after class downtown.', 'shawarma plate'],
-  ['u_omar', 'r_biriyani', 4, 9 * D, 'Biryani for two, came home with leftovers.', 'biryani'],
-  ['u_omar', 'r_dogschicks', 4, 11 * D, 'Late night move.', 'popcorn chicken'],
-  ['u_omar', 'r_papi', 5, 13 * D, undefined, 'quesataco'],
-  ['u_omar', 'r_jerusalem', 4.5, 3 * D, 'Musakhan with the guys after the MSA meeting.', 'musakhan'],
-  ['u_omar', 'r_zamzam', 5, 16 * D, 'Best biryani I’ve had in LA. Not close.', 'karachi biryani'],
-  ['u_omar', 'r_shandiz', 3.5, 18 * D, 'Quick koobideh between classes. Fine, not special.', 'koobideh'],
-  ['u_omar', 'r_quebobs', 4, 20 * D, undefined, 'lamb kebab'],
-  ['u_hamza', 'r_dogschicks', 4.5, 8 * D, 'Popcorn chicken is underrated.'],
-  ['u_sumaya', 'r_zamzam', 4.5, 8.5 * D, 'Chandan kabab, extra naan.'],
-  ['u_bilal', 'r_alwatan', 4.5, 9 * D, 'Haleem and they have a prayer room. Perfect Friday spot.', 'haleem'],
-  ['u_noor', 'r_papi', 4.5, 9.5 * D, 'Mulita is the one.'],
-  ['u_ahmed', 'r_zamzam', 4.5, 10 * D, 'Goat biryani for the table.', 'goat biryani'],
-  ['u_yasa', 'r_anwars', 5, 10.5 * D, 'Get the hummus, trust.'],
-  ['u_layla', 'r_hummushouse', 4, 11 * D, 'Baklava to go.'],
-  ['u_moussa', 'r_jerusalem', 4.5, 12 * D, 'Fasoulya like my friend’s mom makes.'],
-  ['u_mohammed', 'r_quebobs', 4, 12.5 * D, 'Lamb kebab and bean soup, good combo.'],
-  ['u_rahat', 'r_alwatan', 5, 13 * D, 'Mixed tandoori, kheer to finish.'],
-];
-
-export const ratings: Rating[] = raw.map(([userId, restaurantId, score, when, review, dish], i) => ({
-  id: `rt_${i}`,
-  userId,
-  restaurantId,
-  score,
-  review,
-  dish,
-  // Demo content: visit counts, and "went with" a friend who also rated the place.
-  visits: 1 + ((i * 5 + 2) % 4),
-  withIds: i % 2 === 0 ? raw.filter(([u, r]) => r === restaurantId && u !== userId).slice(0, 1).map(([u]) => u) : [],
-  createdAt: ago(when),
-  likes: users.filter((_, j) => (i * 7 + j * 3) % 5 === 0 && users[j].id !== userId).map((u) => u.id),
-  comments:
-    i === 0
-      ? [
-          { id: 'c0', userId: 'u_moussa', body: 'Going Thursday. Who’s in?', createdAt: ago(1.5 * H) },
-          { id: 'c1', userId: 'u_ahmed', body: 'Birria tacos slap fr', createdAt: ago(1 * H) },
-        ]
-      : i === 3
-        ? [{ id: 'c2', userId: 'u_rahat', body: 'This is why I’m always tired.', createdAt: ago(12 * H) }]
-        : [],
-}));
+/**
+ * No seeded reviews. Every rating, like and comment in the app is one a real
+ * person posted. Ahmed's own photos wait on his Profile until he scores them.
+ */
+export const ratings: Rating[] = [];
