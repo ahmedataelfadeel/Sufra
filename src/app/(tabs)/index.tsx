@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedCard } from '../../components/FeedCard';
 import { Icon, type IconName } from '../../components/Icon';
 import { DishArt } from '../../components/DishArt';
+import { PendingReviews } from '../../components/PendingReviews';
 import { RecapEntry } from '../../components/RecapEntry';
 import { Photo, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
@@ -126,6 +127,7 @@ export default function Feed() {
             </ScrollView>
 
             {/* 4. Monthly recap */}
+            <PendingReviews style={{ marginHorizontal: PAD, marginTop: space.lg }} />
             {recap && <RecapEntry style={{ marginHorizontal: PAD, marginTop: space.lg }} />}
 
             {/* 5. Your lists */}

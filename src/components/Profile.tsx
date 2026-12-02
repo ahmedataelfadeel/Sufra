@@ -12,6 +12,7 @@ import { color, font, space } from '../theme';
 import { FeedCard } from './FeedCard';
 import { Icon } from './Icon';
 import { PlaceThumb } from './PlaceSheet';
+import { PendingReviews } from './PendingReviews';
 import { RecapEntry } from './RecapEntry';
 import { Avatar, Button, Score, T, Tap } from './ui';
 
@@ -121,6 +122,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
               ))}
             </View>
 
+            {isMe && <PendingReviews style={{ marginHorizontal: PAD, marginTop: space.xl }} />}
             {isMe && <RecapEntry style={{ marginHorizontal: PAD, marginTop: space.xl }} />}
             {!isMe && <Button label="Friends · Remove" kind="secondary" onPress={() => removeFriend(userId)} style={{ marginHorizontal: PAD, marginTop: space.lg }} />}
 

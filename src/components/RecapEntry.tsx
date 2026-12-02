@@ -24,7 +24,7 @@ export function RecapEntry({ style }: { style?: StyleProp<ViewStyle> }) {
       style={[{ height: 88, borderRadius: 12, overflow: 'hidden', backgroundColor: color.maroon, flexDirection: 'row', alignItems: 'center' }, style]}
     >
       <View style={{ flex: 1, paddingLeft: 18, paddingRight: 4 }}>
-        <T numberOfLines={1} style={{ fontFamily: font.archivo, fontSize: 24, lineHeight: 28, color: color.mustard }}>{`YOUR ${recap.monthName.toUpperCase()} TABLE`}</T>
+        <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: font.archivo, fontSize: 21, lineHeight: 26, color: color.mustard }}>{`YOUR ${recap.monthName.toUpperCase()} TABLE`}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
           <T numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 14, color: color.white }}>
             {recap.places} {recap.places === 1 ? 'spot' : 'spots'}. {n} {n === 1 ? 'cuisine' : 'cuisines'}. Your story.

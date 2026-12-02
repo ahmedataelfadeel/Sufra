@@ -10,6 +10,7 @@ import { HalalTags } from '../components/Halal';
 import { Icon } from '../components/Icon';
 import { PlaceRow } from '../components/PlaceRow';
 import { Button, Divider, Score, T, Tap } from '../components/ui';
+import { photoSource } from '../data/ownPhotos';
 import { matchesQuery, useStore } from '../data/store';
 import { color, font, radius, space } from '../theme';
 
@@ -25,7 +26,7 @@ function verdict(s: number) {
 }
 
 export default function Rate() {
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; photo?: string; dish?: string }>();
   const insets = useSafeAreaInsets();
   const { restaurants, restaurant, rate, ratings, me } = useStore();
   const [placeId, setPlaceId] = useState<string | undefined>(params.id);
@@ -33,9 +34,9 @@ export default function Rate() {
 
   const [q, setQ] = useState('');
   const [score, setScore] = useState<number | undefined>(existing?.score);
-  const [dish, setDish] = useState(existing?.dish ?? '');
+  const [dish, setDish] = useState(existing?.dish ?? params.dish ?? '');
   const [review, setReview] = useState(existing?.review ?? '');
-  const [photo, setPhoto] = useState<string | undefined>(existing?.photoUri);
+  const [photo, setPhoto] = useState<string | undefined>(existing?.photoUri ?? (params.photo?.startsWith('own:') ? params.photo : undefined));
 
   const matches = useMemo(() => restaurants.filter((r) => matchesQuery(r, q)), [restaurants, q]);
 
@@ -167,7 +168,7 @@ export default function Rate() {
 
           <Tap onPress={pickPhoto} style={{ marginTop: space.lg }}>
             {photo ? (
-              <Image source={{ uri: photo }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md }} contentFit="cover" />
+              <Image source={photoSource(photo)} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md }} contentFit="cover" />
             ) : (
               <View style={{ height: 76, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: color.lineStrong, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm }}>
                 <Icon name="camera" size={20} color={color.inkSoft} />
