@@ -10,6 +10,8 @@ export type HalalInfo = {
    */
   path: 'certified' | 'team' | 'listed';
   certifier?: string;
+  /** Team-verified places: the meat distributor Sufra confirmed. */
+  distributor?: string;
   /** ISO month the info was last checked, e.g. "2026-11" */
   verifiedAt: string;
   zabiha: boolean | null;

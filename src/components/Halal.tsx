@@ -50,7 +50,7 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
 
   const head = {
     certified: { eyebrow: 'Certified halal', title: halal.certifier ?? 'Certified', icon: 'seal' as const, fg: color.ink, bg: color.sunken },
-    team: { eyebrow: 'Verified by the Sufra team', title: 'Confirmed with the restaurant', icon: 'shield' as const, fg: color.olive, bg: color.oliveTint },
+    team: { eyebrow: 'Verified by the Sufra team', title: halal.distributor ? `Meat from ${halal.distributor}` : 'Confirmed with the restaurant', icon: 'shield' as const, fg: color.olive, bg: color.oliveTint },
     listed: { eyebrow: 'Restaurant says fully halal', title: 'Sufra check pending', icon: 'shield' as const, fg: color.ink, bg: color.sunken },
   }[halal.path];
 
