@@ -15,6 +15,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '../components/Icon';
 import { Plate3D } from '../components/Plate3D';
+import { Wordmark } from '../components/Wordmark';
 import { Avatar, T, Tap } from '../components/ui';
 import { dishFor } from '../data/dishes';
 import { monthName, type Recap } from '../data/recap';
@@ -27,9 +28,10 @@ import { font, space } from '../theme';
 
 // The Table palette. Only these.
 const C = {
-  rust: '#7A2E1D',
-  saffron: '#F2B33D',
-  ink: '#171615',
+  rust: '#743B29',
+  saffron: '#E6B74F',
+  ink: '#191917',
+  paper: '#FCFAF6',
   white: '#FFFFFF',
   photo: '#EAE7E4',
   plateOnRust: '#5E2416',
@@ -62,7 +64,7 @@ function buildStories(r: Recap, place: (rt: Rating) => Restaurant): Story[] {
   if (r.cuisines.length > 0) out.push({ id: menu?.id ?? 'menu', kind: 'menu', rating: menu, bg: C.rust });
   if (r.spend.visits > 0) out.push({ id: tab?.id ?? 'tab', kind: 'tab', rating: tab, bg: C.saffron });
   out.push({ id: seat?.id ?? 'seat', kind: 'seat', rating: seat, bg: C.rust });
-  meals.forEach((m, k) => out.push({ id: m.id, kind: 'meal', rating: m, bg: k % 2 === 0 ? C.saffron : C.rust }));
+  meals.forEach((m, k) => out.push({ id: m.id, kind: 'meal', rating: m, bg: C.rust }));
   out.push({ id: 'share', kind: 'share', bg: C.saffron });
   return out.map((s, k) => ({ ...s, n: k + 1 }));
 }
@@ -152,9 +154,11 @@ export default function RecapScreen() {
   const bg = story?.bg ?? C.rust;
   const fg = bg === C.saffron ? C.ink : C.white;
   const barH = insets.top + 10 + 3 + 4;
-  const availH = winH - barH - insets.bottom;
+  const FOOT = 60;
+  const availH = winH - barH - insets.bottom - (story ? FOOT : 0);
   const w = Math.min(appW, (availH * 9) / 16);
-  const h = (w * 16) / 9;
+  // Stories fill the phone (up to 9:19.5) so the footer sits at the bottom with no dead band.
+  const h = story ? Math.max((w * 16) / 9, Math.min(availH, (w * 19.5) / 9)) : (w * 16) / 9;
   const u = w / 390;
 
   return (
@@ -190,22 +194,45 @@ export default function RecapScreen() {
           </Animated.View>
         </Pressable>
         {/* "sufra" is part of the slide (it would be in an exported image); the X and the table link are not. */}
-        <View pointerEvents="box-none" style={{ position: 'absolute', top: 18, width: w, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-          <T style={{ fontFamily: font.extrabold, fontSize: 22, letterSpacing: -0.5, color: fg }}>sufra</T>
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: 6, width: w, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <Wordmark tint={fg} size={26} />
           <View style={{ flex: 1 }} />
           {story ? (
-            <Tap onPress={() => setView('table')} accessibilityLabel="Back to your table" hitSlop={8}>
-              <T style={{ fontFamily: font.monoBold, fontSize: 12, color: fg }}>← TABLE</T>
+            <Tap onPress={() => setView('table')} accessibilityLabel="Back to your table" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 }}>
+              <Icon name="arrowLeft" size={18} color={fg} strokeWidth={1.9} />
+              <T style={{ fontFamily: font.mono, fontSize: 15, letterSpacing: 1, color: fg }}>TABLE</T>
             </Tap>
           ) : null}
-          <Tap onPress={() => router.back()} accessibilityLabel="Close recap" hitSlop={12}>
+          <Tap onPress={() => router.back()} accessibilityLabel="Close recap" style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={24} color={fg} />
           </Tap>
         </View>
+        {story && story.n <= stories.length - 1 ? (
+          <View style={{ width: w, height: FOOT, marginTop: 'auto', marginBottom: insets.bottom, paddingHorizontal: space.xl }}>
+            <View style={{ height: 1, backgroundColor: fg, opacity: 0.45 }} />
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
+              <T style={{ flex: 1, fontFamily: font.mono, fontSize: 18, letterSpacing: 0.5, color: fg }} accessibilityLabel={`Plate ${story.n} of ${stories.length - 1}`}>
+                {pad2(story.n)} / {pad2(stories.length - 1)}
+              </T>
+              {story.n === stories.length - 1 ? (
+                <Tap onPress={() => setView('table')} accessibilityLabel="Back to table" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <T style={{ fontFamily: font.semibold, fontSize: 18, color: fg }}>Back to table ↗</T>
+                </Tap>
+              ) : (
+                <Tap onPress={next} accessibilityLabel="Next plate" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <T style={{ fontFamily: font.semibold, fontSize: 18, color: fg }}>Next plate</T>
+                  <Icon name="arrowRight" size={18} color={fg} strokeWidth={1.9} />
+                </Tap>
+              )}
+            </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
 
 function enter(reduced: boolean) {
   return {
@@ -626,53 +653,59 @@ function YourSeat({ r, u, h }: { r: Recap; u: number; h: number }) {
 
 // ── One meal ────────────────────────────────────────────────────────────────
 
-function Meal({ r, rating, n, total, bg, w, h, u }: { r: Recap; rating: Rating; n: number; total: number; bg: string; w: number; h: number; u: number }) {
+function Meal({ r, rating, w, h, u }: { r: Recap; rating: Rating; n: number; total: number; bg: string; w: number; h: number; u: number }) {
   const { restaurant } = useStore();
   const p = restaurant(rating.restaurantId);
   const facts = r.plates[rating.id];
-  const onRust = bg === C.rust;
-  const size = w * 0.66;
+  const size = w * 0.8;
+  const plateTop = h * 0.175;
   const date = new Date(rating.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const lines: string[] = [];
-  if (facts?.rank) lines.push(`#${facts.rank.rank} OF YOUR ${facts.rank.total} SPOTS`);
-  if ((facts?.visits ?? 1) > 1) lines.push(`VISIT NO. ${facts!.visits}`);
-  if (facts?.with.length) lines.push(`WITH ${facts.with.map((x) => up(x.name.split(' ')[0])).join(' & ')}`);
+  const hasPlate = !!rating.photoUri || !!dishFor(rating.dish, p.motif);
+  const cardTop = hasPlate ? plateTop + size * 0.74 : h * 0.24;
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ position: 'absolute', top: h * 0.1, left: space.lg }}>
-        <LabelStrip text={`Plate ${n} of ${total}`} bg={onRust ? C.saffron : C.ink} fg={onRust ? C.ink : C.saffron} tilt={n % 2 ? -3 : 4} size={Math.round(w * 0.08)} />
+      {hasPlate ? (
+        <View style={{ position: 'absolute', top: plateTop, left: (w - size) / 2 }}>
+          <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} dish={dishFor(rating.dish, p.motif)} seed={rating.id} />
+        </View>
+      ) : null}
+      <View style={{ position: 'absolute', top: h * 0.085, left: w * 0.045, right: w * 0.045 }}>
+        <View style={{ backgroundColor: C.saffron, paddingHorizontal: 18 * u, paddingTop: 10 * u, paddingBottom: 6 * u, transform: [{ rotate: '-3deg' }], boxShadow: '0 3px 0 rgba(0,0,0,0.18)' }}>
+          <T numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: font.archivo, fontSize: 33 * u, lineHeight: 37 * u, color: C.ink }}>A MEAL TO REMEMBER</T>
+        </View>
       </View>
-      <View style={{ position: 'absolute', top: h * 0.2, right: w * 0.04 }}>
-        <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} dish={dishFor(rating.dish, p.motif)} seed={rating.id} tilt={24} />
-      </View>
-      <View style={{ position: 'absolute', top: h * 0.2 + size * 0.7, left: w * 0.06 }}>
-        <PlaceCard tilt={n % 2 ? 4 : -4} width={w * 0.72}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Arch size={28 * u}>{up(p.name)}</Arch>
+      <View style={{ position: 'absolute', top: cardTop, left: w * 0.06, width: w * 0.88 }}>
+        <View style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink, paddingHorizontal: 20 * u, paddingTop: 18 * u, paddingBottom: 16 * u, transform: [{ rotate: '-2deg' }], boxShadow: '5px 5px 0 rgba(25,25,23,0.35)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, paddingRight: 14 * u }}>
+              <Arch size={36 * u}>{up(p.name)}</Arch>
             </View>
-            <Arch color={C.rust} size={40 * u}>{rating.score.toFixed(1)}</Arch>
+            <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: C.ink, opacity: 0.6, marginBottom: 6 * u }} />
+            <View style={{ paddingLeft: 16 * u, alignItems: 'center' }}>
+              <Arch size={54 * u} color={C.rust}>{rating.score.toFixed(1)}</Arch>
+              <Mono size={11 * u}>YOUR RATING</Mono>
+            </View>
           </View>
-          <View style={{ marginTop: 6 }}>
-            <Mono size={11 * u}>
-              {p.cuisine} · {p.neighborhood} · {date}
+          <View style={{ marginTop: 12 * u }}>
+            <Mono size={14 * u}>
+              {p.cuisine} · {p.neighborhood}
+            </Mono>
+            <Mono size={14 * u}>
+              {date}
+              {rating.dish ? ` · Ordered ${rating.dish.toLowerCase()}` : ''}
             </Mono>
           </View>
-          {rating.dish ? (
-            <View style={{ marginTop: 6 }}>
-              <Mono bold size={11 * u}>ORDERED: {up(rating.dish)}</Mono>
+          {facts?.rank ? (
+            <View style={{ alignSelf: 'flex-start', marginTop: 12 * u, backgroundColor: C.saffron, paddingHorizontal: 12 * u, paddingVertical: 5 * u, transform: [{ rotate: '-2deg' }] }}>
+              <T style={{ fontFamily: font.monoBold, fontSize: 15 * u, lineHeight: 20 * u, color: C.ink }}>{`#${facts.rank.rank} OF YOUR ${facts.rank.total} SPOTS`}</T>
             </View>
           ) : null}
-          {lines.length ? (
-            <View style={{ marginTop: 8 }}>
-              <Sticker text={lines.join(' · ')} bg={C.saffron} fg={C.ink} tilt={-2} size={10 * u} />
-            </View>
-          ) : null}
-        </PlaceCard>
+        </View>
       </View>
       {rating.review ? (
-        <View style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: h * 0.06 }}>
-          <Say color={onRust ? C.white : C.ink} u={u}>“{rating.review}”</Say>
+        <View style={{ position: 'absolute', left: space.xl, right: space.xl, bottom: h * 0.035 }}>
+          <T style={{ fontFamily: font.quote, fontSize: 28 * u, lineHeight: 34 * u, color: C.white, textAlign: 'center' }}>“{rating.review}”</T>
+          <T style={{ fontFamily: font.mono, fontSize: 13 * u, letterSpacing: 1.5, color: C.white, marginTop: 10 * u, opacity: 0.85 }}>FROM YOUR REVIEW</T>
         </View>
       ) : null}
     </View>

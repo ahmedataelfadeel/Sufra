@@ -85,10 +85,11 @@ export function Tap({
 
 // ── Score badge: the number is the hero, like a grade on a paper ───────────
 
-export function Score({ value, size = 'md', label, solid }: { value: number; size?: 'sm' | 'md' | 'lg'; label?: string; solid?: boolean }) {
+export function Score({ value, size = 'md', label, solid, big }: { value: number; size?: 'sm' | 'md' | 'lg'; label?: string; solid?: boolean; big?: boolean }) {
   const tone = scoreTone(value, solid);
-  const d = size === 'lg' ? 64 : size === 'md' ? 40 : 32;
-  const fs = size === 'lg' ? 24 : size === 'md' ? 14 : 12;
+  // big: the feed and review circle from the mockup, 48 across with an 18px number.
+  const d = big ? (size === 'lg' ? 56 : 48) : size === 'lg' ? 64 : size === 'md' ? 40 : 32;
+  const fs = big ? (size === 'lg' ? 21 : 18) : size === 'lg' ? 24 : size === 'md' ? 14 : 12;
   return (
     <View style={{ alignItems: 'center' }}>
       <View
@@ -103,7 +104,7 @@ export function Score({ value, size = 'md', label, solid }: { value: number; siz
           justifyContent: 'center',
         }}
       >
-        <RNText style={{ fontFamily: font.bold, fontSize: fs, color: tone.fg, letterSpacing: -0.3, fontVariant: ['tabular-nums'] }}>
+        <RNText style={{ fontFamily: big ? font.semibold : font.bold, fontSize: fs, color: tone.fg, letterSpacing: -0.3, fontVariant: ['tabular-nums'] }}>
           {value.toFixed(1)}
         </RNText>
       </View>
@@ -293,10 +294,10 @@ export function Reveal({ trigger, children, fromScale = 0.92, fade = true, ms = 
 
 // ── Photo: a user photo, or a plain empty slot with a small camera ─────────
 
-export function Photo({ uri, width, height, alt }: { uri?: string; width: number | `${number}%`; height: number; alt: string }) {
-  if (uri) return <Image source={{ uri }} accessibilityLabel={alt} style={{ width, height, borderRadius: radius.photo, backgroundColor: color.photo }} contentFit="cover" />;
+export function Photo({ uri, width, height, alt, rounded = radius.photo }: { uri?: string; width: number | `${number}%`; height: number; alt: string; rounded?: number }) {
+  if (uri) return <Image source={{ uri }} accessibilityLabel={alt} style={{ width, height, borderRadius: rounded, backgroundColor: color.photo }} contentFit="cover" />;
   return (
-    <View accessibilityLabel={`No photo yet: ${alt}`} style={{ width, height, borderRadius: radius.photo, backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessibilityLabel={`No photo yet: ${alt}`} style={{ width, height, borderRadius: rounded, backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="camera" size={20} color={color.faint} />
     </View>
   );

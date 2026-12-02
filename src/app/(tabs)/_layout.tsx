@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,11 +8,11 @@ import { T, Tap } from '../../components/ui';
 import { useStore } from '../../data/store';
 import { color, font, space } from '../../theme';
 
-// Feed, Your lists, [Rank], Map, Profile
-const items: { name: string; label: string; icon: IconName }[] = [
-  { name: 'index', label: 'Feed', icon: 'home' },
-  { name: 'lists', label: 'Your lists', icon: 'lists' },
-  { name: 'explore', label: 'Map', icon: 'map' },
+// Home, Explore, Lists, Profile. Ranking starts from a restaurant page ("Rank it").
+const items: { name: string; label: string; icon: IconName; on?: IconName }[] = [
+  { name: 'index', label: 'Home', icon: 'home', on: 'homeFill' },
+  { name: 'explore', label: 'Explore', icon: 'search' },
+  { name: 'lists', label: 'Lists', icon: 'bookmark', on: 'bookmarkFill' },
   { name: 'me', label: 'Profile', icon: 'person' },
 ];
 
@@ -40,26 +40,17 @@ function TabBar({ state, navigateToTab }: { state: { index: number; routes: { na
       <Tap key={i.name} haptic onPress={() => {
           const route = state.routes.find((r) => r.name === i.name);
           if (route) navigateToTab(route.key);
-        }} style={{ flex: 1, alignItems: 'center', paddingTop: 12 }} accessibilityLabel={i.label}>
-        <Icon name={i.icon} size={24} color={on ? color.maroon : color.inkSoft} strokeWidth={on ? 2 : 1.6} />
-        <T v="caption" style={{ marginTop: 4, fontSize: 11, lineHeight: 14, fontFamily: on ? font.bold : font.medium, color: on ? color.maroon : color.inkSoft }}>
+        }} style={{ flex: 1, alignItems: 'center', paddingTop: 10, minHeight: 52 }} accessibilityLabel={on ? `${i.label}, selected` : i.label}>
+        <Icon name={on && i.on ? i.on : i.icon} size={25} color={on ? color.maroon : color.ink} strokeWidth={on ? 1.9 : 1.6} />
+        <T v="caption" style={{ marginTop: 3, fontSize: 13, lineHeight: 16, fontFamily: on ? font.semibold : font.body, color: on ? color.maroon : color.ink }}>
           {i.label}
         </T>
       </Tap>
     );
   };
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: color.white, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: Math.max(insets.bottom, space.sm) }}>
-      {items.slice(0, 2).map(tab)}
-      <Tap haptic onPress={() => router.push('/rate')} accessibilityLabel="Rank a place" style={{ flex: 1, alignItems: 'center', paddingTop: 6 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="plus" size={22} color={color.white} strokeWidth={2.2} />
-        </View>
-        <T v="caption" style={{ marginTop: 2, fontSize: 11, lineHeight: 14, fontFamily: font.medium, color: color.inkSoft }}>
-          Rank
-        </T>
-      </Tap>
-      {items.slice(2).map(tab)}
+    <View style={{ flexDirection: 'row', backgroundColor: color.paper, borderTopWidth: 1, borderTopColor: color.lineStrong, paddingBottom: Math.max(insets.bottom, space.sm) }}>
+      {items.map(tab)}
     </View>
   );
 }

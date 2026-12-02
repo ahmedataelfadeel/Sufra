@@ -3,37 +3,39 @@
 // Photos are the only other colour on screen.
 
 export const color = {
-  paper: '#FFFFFF',
-  card: '#FFFFFF',
-  sunken: '#F3F3F3', // search field, chips, quiet panels
-  photo: '#EAE7E4', // empty photo slot
-  line: '#ECECEC',
-  lineStrong: '#D6D6D6', // outlined buttons and controls
+  paper: '#FCFAF6',
+  card: '#FCFAF6',
+  sunken: '#F2EEE7', // search field, chips, quiet panels
+  photo: '#EAE4DA', // empty photo slot
+  line: '#E6E0D6',
+  lineStrong: '#DED8CF', // outlined buttons and controls
 
-  ink: '#191919',
-  inkSoft: '#6B6B6B',
-  muted: '#6B6B6B',
+  ink: '#191917',
+  inkSoft: '#726D67',
+  muted: '#726D67',
   faint: '#B9B5B0', // strokes only, never text
 
-  maroon: '#7A2E1D', // brand rust
-  maroonDeep: '#5E2216',
-  maroonTint: '#F3F3F3', // retired tint: maps to the neutral surface
+  maroon: '#743B29', // brand rust
+  maroonDeep: '#5A2C1E',
+  maroonTint: '#F2EEE7', // retired tint: maps to the neutral surface
 
   // No status colours: every legacy accent name points at rust or neutrals.
-  great: '#7A2E1D',
-  greatInk: '#7A2E1D',
-  fine: '#7A2E1D',
-  fineInk: '#7A2E1D',
-  low: '#7A2E1D',
-  lowInk: '#7A2E1D',
-  ochre: '#7A2E1D',
-  ochreDeep: '#191919',
-  ochreTint: '#F3F3F3',
-  olive: '#191919',
-  oliveTint: '#F3F3F3',
+  great: '#743B29',
+  greatInk: '#743B29',
+  fine: '#743B29',
+  fineInk: '#743B29',
+  low: '#743B29',
+  lowInk: '#743B29',
+  ochre: '#743B29',
+  ochreDeep: '#191917',
+  ochreTint: '#F2EEE7',
+  olive: '#191917',
+  oliveTint: '#F2EEE7',
   avatar: '#EAE7E4', // neutral avatar fill, no per-person tints
 
   white: '#FFFFFF',
+  mustard: '#E6B74F',
+  mustardTint: '#F8EBC8',
 } as const;
 
 export const font = {
@@ -48,6 +50,8 @@ export const font = {
   arabic: 'ReemKufi_700Bold',
   /** Archivo, 75% width, 800. Big numbers, names and label strips, always uppercase. */
   archivo: 'ArchivoCondensed_800',
+  /** Fraunces bold italic: personal quotes in the recap. */
+  quote: 'Fraunces_700Bold_Italic',
   mono: 'IBMPlexMono_400Regular',
   monoBold: 'IBMPlexMono_600SemiBold',
 } as const;

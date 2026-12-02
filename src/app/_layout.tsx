@@ -8,6 +8,7 @@ import {
 } from "@expo-google-fonts/figtree";
 import { IBMPlexMono_400Regular, IBMPlexMono_600SemiBold } from "@expo-google-fonts/ibm-plex-mono";
 import { ReemKufi_700Bold } from "@expo-google-fonts/reem-kufi";
+import { Fraunces_700Bold_Italic } from "@expo-google-fonts/fraunces";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { Platform, View, useWindowDimensions } from "react-native";
@@ -36,6 +37,7 @@ export default function RootLayout() {
     ReemKufi_700Bold,
     IBMPlexMono_400Regular,
     IBMPlexMono_600SemiBold,
+    Fraunces_700Bold_Italic,
     // Archivo at 75% width, weight 800, cut from the variable font (assets/fonts).
     ArchivoCondensed_800: require("../../assets/fonts/ArchivoCondensed_800.ttf"),
   });

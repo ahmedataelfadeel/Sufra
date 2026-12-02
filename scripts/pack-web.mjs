@@ -18,17 +18,17 @@ const inlineAssets = (code) =>
   });
 const js = scripts.map((src) => inlineAssets(fs.readFileSync(path.join(dist, src)).toString('utf8')).replace(/<\/script/gi, '<\\/script'));
 
-const FONTS = ['Figtree_400Regular', 'Figtree_500Medium', 'Figtree_600SemiBold', 'Figtree_700Bold', 'Figtree_800ExtraBold', 'ReemKufi_700Bold', 'IBMPlexMono_400Regular', 'IBMPlexMono_600SemiBold', 'ArchivoCondensed_800'];
+const FONTS = ['Figtree_400Regular', 'Figtree_500Medium', 'Figtree_600SemiBold', 'Figtree_700Bold', 'Figtree_800ExtraBold', 'ReemKufi_700Bold', 'IBMPlexMono_400Regular', 'IBMPlexMono_600SemiBold', 'ArchivoCondensed_800', 'Fraunces_700Bold_Italic'];
 const findFont = (name) => {
   if (name === 'ArchivoCondensed_800') return 'assets/fonts/ArchivoCondensed_800.ttf';
-  const pkg = name.startsWith('Reem') ? 'reem-kufi' : name.startsWith('IBMPlexMono') ? 'ibm-plex-mono' : 'figtree';
+  const pkg = name.startsWith('Reem') ? 'reem-kufi' : name.startsWith('IBMPlexMono') ? 'ibm-plex-mono' : name.startsWith('Fraunces') ? 'fraunces' : 'figtree';
   const dir = path.join('node_modules/@expo-google-fonts', pkg, name.replace(/^[A-Za-z]+_/, ''));
   return path.join(dir, `${name}.ttf`);
 };
 const fontCss = FONTS.map((f) => `@font-face{font-family:"${f}";src:url(data:font/ttf;base64,${fs.readFileSync(findFont(f)).toString('base64')}) format("truetype");font-display:block}`).join('\n');
 
-const head = `<meta name="theme-color" content="#FFFFFF" />
-<style>${fontCss}\nbody{background:#FFFFFF}</style>
+const head = `<meta name="theme-color" content="#FCFAF6" />
+<style>${fontCss}\nbody{background:#FCFAF6}</style>
 <script>
 window.__SUFRA_INLINE_FONTS = true;
 // Expo Router reads the page path. Hosted previews live under their own path, so start at "/".
