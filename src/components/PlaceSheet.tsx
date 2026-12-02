@@ -8,7 +8,7 @@ import { color, font, space } from '../theme';
 import { Icon } from './Icon';
 import { Photo, T, Tap } from './ui';
 
-/** A place's thumbnail: a real photo of the place or a meal there. Never a drawing: with no photo it's a plain tile with the name's initials. */
+/** A place's thumbnail: a real photo of the place or a meal there. Never a drawing: with no photo it's a plain empty tile. */
 export function PlaceThumb({ place, size, rounded = 10 }: { place: Restaurant; size: number; rounded?: number }) {
   const { ratings } = useStore();
   const found = usePlaceCover(place);
@@ -19,16 +19,9 @@ export function PlaceThumb({ place, size, rounded = 10 }: { place: Restaurant; s
   return <InitialsTile name={place.name} size={size} rounded={rounded} />;
 }
 
-const initials = (name: string) =>
-  name.replace(/['’]/g, '').split(/[^A-Za-z0-9]+/).filter((w) => w && !/^(the|and|of|&)$/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
-
-/** No photo yet: the place's initials on the quiet surface. */
+/** No photo yet: a plain tile, no letters. */
 export function InitialsTile({ name, size, rounded = 10 }: { name: string; size: number; rounded?: number }) {
-  return (
-    <View accessibilityLabel={`${name}, no photo yet`} style={{ width: size, height: size, borderRadius: rounded, backgroundColor: color.sunken, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}>
-      <T style={{ fontFamily: font.bold, fontSize: Math.round(size * 0.3), color: color.inkSoft, letterSpacing: 0.5 }}>{initials(name)}</T>
-    </View>
-  );
+  return <View accessibilityLabel={`${name}, no photo yet`} style={{ width: size, height: size, borderRadius: rounded, backgroundColor: color.sunken, borderWidth: 1, borderColor: color.line }} />;
 }
 
 /** Community score line: "★ 4.7 community · 24 reviews", or "No ratings yet". Never shows a missing score as zero. */
