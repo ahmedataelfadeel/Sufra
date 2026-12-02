@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedCard } from '../../components/FeedCard';
 import { Icon, type IconName } from '../../components/Icon';
 import { Avatar, T, Tap } from '../../components/ui';
+import { RecapEntry } from '../../components/RecapEntry';
 import { Wordmark } from '../../components/Wordmark';
 import { useStore } from '../../data/store';
 import { useMyRecap } from '../../data/useRecap';
@@ -98,6 +99,7 @@ export default function Feed() {
               <T style={{ fontSize: 16, color: color.inkSoft }}>Search a spot, dish or friend</T>
             </Tap>
 
+            {recap && <RecapEntry style={{ marginHorizontal: PAD, marginTop: space.md }} />}
             <View style={{ height: 1, marginTop: space.md, backgroundColor: color.line }} />
           </View>
         }

@@ -4,7 +4,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useMyRecap } from '../data/useRecap';
 import { photoSource } from '../data/ownPhotos';
 import { useStore } from '../data/store';
 import type { Rating } from '../data/types';
@@ -40,7 +39,6 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
   const [viewing, setViewing] = useState<Rating | null>(null);
   const photos = theirs.filter((r) => r.photoUri).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const { wantToTry } = useStore();
-  const recap = useMyRecap();
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
@@ -96,7 +94,6 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
                 <Row icon="check" label="Been" value={spots} onPress={() => router.push('/lists')} />
                 <Row icon="bookmark" label="Want to try" value={(wantToTry[userId] ?? []).length} onPress={() => router.push('/list/want')} />
                 <Row icon="trophy" label="Leaderboard" onPress={() => router.push('/leaderboard')} />
-                {recap && <Row icon="star" label={`${recap.monthName} recap`} onPress={() => router.push('/recap')} />}
               </View>
             )}
 
