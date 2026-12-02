@@ -13,13 +13,9 @@ import { usePrefs } from '../../data/usePrefs';
 import { color, font, radius, space } from '../../theme';
 
 const FILTERS: { key: HalalFilter; label: string; excludes?: HalalFilter }[] = [
-  { key: 'zabiha', label: 'Zabiha', excludes: 'nonZabiha' },
-  { key: 'nonZabiha', label: 'Non-zabiha', excludes: 'zabiha' },
-  { key: 'hand', label: 'Hand-slaughtered', excludes: 'machine' },
-  { key: 'machine', label: 'Machine-slaughtered', excludes: 'hand' },
+  { key: 'hand', label: 'Hand-slaughtered' },
   { key: 'noPork', label: 'No pork' },
   { key: 'noAlcohol', label: 'No alcohol or wine' },
-  { key: 'noCross', label: 'No cross-contamination' },
 ];
 
 const SUGGESTIONS = ['birria', 'biryani', 'shawarma', 'dumplings', 'burger', 'koobideh'];

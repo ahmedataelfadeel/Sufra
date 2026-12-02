@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { prefsSummary, useStore } from '../data/store';
+import { OPEN_PREFS, useStore } from '../data/store';
 import { color, font, radius, space } from '../theme';
 import { FeedCard } from './FeedCard';
 import { Icon } from './Icon';
@@ -133,8 +133,18 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
   );
 }
 
+const TOGGLES: { key: 'zabihaOnly' | 'handSlaughterOnly' | 'noPork' | 'noAlcohol' | 'noCrossContamination' | 'strict'; label: string }[] = [
+  { key: 'zabihaOnly', label: 'Zabiha only' },
+  { key: 'handSlaughterOnly', label: 'Hand-slaughtered only' },
+  { key: 'noPork', label: 'Skip places that serve pork' },
+  { key: 'noAlcohol', label: 'Skip places that serve alcohol' },
+  { key: 'noCrossContamination', label: 'No cross-contamination' },
+  { key: 'strict', label: 'Hide places with unconfirmed details' },
+];
+
 function StandardCard() {
-  const { prefs } = useStore();
+  const { prefs, setPrefs } = useStore();
+  const p = prefs ?? OPEN_PREFS;
   return (
     <View style={{ marginTop: space.lg, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, backgroundColor: color.card }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -144,13 +154,25 @@ function StandardCard() {
         </T>
         <Tap onPress={() => router.push({ pathname: '/welcome', params: { edit: '1' } })} style={{ paddingHorizontal: space.sm, paddingVertical: 4 }}>
           <T v="smallStrong" style={{ color: color.maroon }}>
-            Edit
+            Trusted sources
           </T>
         </Tap>
       </View>
-      <T v="small" style={{ marginTop: 4 }}>
-        {prefs ? prefsSummary(prefs) : 'Not set yet. Places aren\u2019t tailored to you.'}
-      </T>
+      {TOGGLES.map((t) => (
+        <View key={t.key} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, marginTop: space.xs }}>
+          <T v="body" style={{ flex: 1 }}>
+            {t.label}
+          </T>
+          <Switch
+            value={p[t.key]}
+            onValueChange={(v) => setPrefs({ ...p, [t.key]: v })}
+            accessibilityLabel={t.label}
+            trackColor={{ true: color.maroon, false: color.line }}
+            thumbColor={color.white}
+            {...({ activeThumbColor: color.white } as object)}
+          />
+        </View>
+      ))}
     </View>
   );
 }
