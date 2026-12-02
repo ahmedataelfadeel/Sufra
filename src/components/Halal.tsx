@@ -15,22 +15,21 @@ const pathLabel: Record<HalalInfo['path'], { tag: string; tone: Tone }> = {
 };
 
 /** One-line facts used in cards. Only confirmed facts get a tag. */
-export function HalalTags({ halal, max = 4 }: { halal: HalalInfo; max?: number }) {
+export function HalalTags({ halal, max = 4, bare }: { halal: HalalInfo; max?: number; bare?: boolean }) {
   const tags: { label: string; tone: Tone }[] = [{ label: pathLabel[halal.path].tag, tone: pathLabel[halal.path].tone }];
   if (halal.zabiha != null) tags.push({ label: halal.zabiha ? 'Zabiha' : 'Non-zabiha', tone: 'neutral' });
   if (halal.slaughter) tags.push({ label: halal.slaughter === 'hand' ? 'Hand-slaughtered' : 'Machine-slaughtered', tone: 'neutral' });
   if (halal.servesPork) tags.push({ label: 'Serves pork', tone: 'ochre' });
   if (halal.servesAlcohol != null) tags.push(halal.servesAlcohol ? { label: 'Serves alcohol & wine', tone: 'ochre' } : { label: 'No alcohol', tone: 'neutral' });
   if (halal.crossContamination != null) tags.push(halal.crossContamination ? { label: 'Shared kitchen', tone: 'ochre' } : { label: 'Cooked separately', tone: 'neutral' });
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {tags.slice(0, max).map((t) => (
-        <Tag key={t.label} tone={t.tone}>
-          {t.label}
-        </Tag>
-      ))}
-    </View>
-  );
+  const chips = tags.slice(0, max).map((t) => (
+    <Tag key={t.label} tone={t.tone}>
+      {t.label}
+    </Tag>
+  ));
+  // `bare` returns the chips alone, to sit in a row the caller already lays out.
+  if (bare) return <>{chips}</>;
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{chips}</View>;
 }
 
 const UNKNOWN = 'Not confirmed yet';
