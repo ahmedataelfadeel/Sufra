@@ -14,7 +14,7 @@ type Tab = 'been' | 'want' | 'board';
 
 export default function Lists() {
   const insets = useSafeAreaInsets();
-  const { ratings, me, wantToTry, restaurant, follows, user } = useStore();
+  const { ratings, me, wantToTry, restaurant, friendsOf, user } = useStore();
   const params = useLocalSearchParams<{ tab?: Tab }>();
   const [tab, setTab] = useState<Tab>(params.tab ?? 'been');
   useEffect(() => { if (params.tab) setTab(params.tab); }, [params.tab]);
@@ -27,11 +27,11 @@ export default function Lists() {
 
   // Leaderboard among you + the people you follow, by places rated.
   const board = useMemo(() => {
-    const circle = [me.id, ...(follows[me.id] ?? [])];
+    const circle = [me.id, ...friendsOf(me.id)];
     return circle
       .map((id) => ({ u: user(id), n: new Set(ratings.filter((r) => r.userId === id).map((r) => r.restaurantId)).size }))
       .sort((a, b) => b.n - a.n);
-  }, [follows, me.id, ratings, user]);
+  }, [friendsOf, me.id, ratings, user]);
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.md }}>

@@ -19,7 +19,7 @@ export const users: User[] = [
   { id: 'u_noor', name: 'Noor Siddiqui', handle: 'noor', school: 'UCLA', bio: 'Collecting chai spots.', tint: '#D4B6A0' },
 ];
 
-/** Who follows whom. Omar follows the team plus a couple of others. */
+/** Friendships (mutual: listing either side makes two people friends). Omar's friends are the team plus Layla. */
 export const follows: Record<string, string[]> = {
   u_omar: ['u_yasa', 'u_moussa', 'u_rahat', 'u_mohammed', 'u_ahmed', 'u_layla'],
   u_yasa: ['u_omar', 'u_moussa', 'u_ahmed', 'u_rahat'],
@@ -33,6 +33,9 @@ export const follows: Record<string, string[]> = {
   u_bilal: [],
   u_noor: ['u_layla'],
 };
+
+/** Friend requests for you (Omar): Hamza asked to be friends. */
+export const requests = { incoming: ['u_hamza'], outgoing: [] as string[] };
 
 export const wantToTry: Record<string, string[]> = {
   u_omar: ['r_urbanskillet', 'r_banadir'],

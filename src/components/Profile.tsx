@@ -13,16 +13,17 @@ import { Avatar, Button, Divider, T, Tap } from './ui';
 
 export function Profile({ userId, back }: { userId: string; back?: boolean }) {
   const insets = useSafeAreaInsets();
-  const { user, ratings, follows, me, toggleFollow, restaurant, reset } = useStore();
+  const { user, ratings, me, restaurant, reset, friendsOf, relation, requestFriend, cancelRequest, acceptRequest, declineRequest, removeFriend } = useStore();
   const u = user(userId);
   const isMe = userId === me.id;
-  const following = (follows[me.id] ?? []).includes(userId);
+  const rel = relation(userId);
+  // Ratings and posts are for friends only.
+  const canSee = rel === 'me' || rel === 'friend';
 
-  const theirs = useMemo(() => ratings.filter((r) => r.userId === userId), [ratings, userId]);
+  const theirs = useMemo(() => (canSee ? ratings.filter((r) => r.userId === userId) : []), [ratings, userId, canSee]);
   const ranked = [...theirs].sort((a, b) => b.score - a.score);
   const recent = [...theirs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
-  const followers = Object.entries(follows).filter(([, xs]) => xs.includes(userId)).length;
-  const followingCount = (follows[userId] ?? []).length;
+  const friendCount = friendsOf(userId).length;
 
   // Top cuisine, for a one-line "taste" summary.
   const topCuisine = useMemo(() => {
@@ -60,9 +61,8 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
 
         <View style={{ flexDirection: 'row', marginTop: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, backgroundColor: color.card }}>
           {[
-            { n: new Set(theirs.map((r) => r.restaurantId)).size, l: 'Been' },
-            { n: followers, l: 'Followers' },
-            { n: followingCount, l: 'Following' },
+            ...(canSee ? [{ n: new Set(theirs.map((r) => r.restaurantId)).size, l: 'Been' }] : []),
+            { n: friendCount, l: friendCount === 1 ? 'Friend' : 'Friends' },
           ].map((s, i) => (
             <View key={s.l} style={{ flex: 1, alignItems: 'center', paddingVertical: space.md, borderLeftWidth: i ? 1 : 0, borderLeftColor: color.line }}>
               <T style={{ fontFamily: font.displayBold, fontSize: 24, color: color.ink }}>{s.n}</T>
@@ -80,13 +80,23 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
         {isMe && <StandardCard />}
         {isMe && <RecapBanner style={{ marginTop: space.lg }} />}
 
-        {!isMe && (
-          <Button
-            label={following ? 'Following' : 'Follow'}
-            kind={following ? 'secondary' : 'primary'}
-            onPress={() => toggleFollow(userId)}
-            style={{ marginTop: space.lg }}
-          />
+        {isMe && <Button label="Find friends" kind="secondary" onPress={() => router.push('/people')} style={{ marginTop: space.lg }} />}
+
+        {rel === 'none' && <Button label="Add friend" onPress={() => requestFriend(userId)} style={{ marginTop: space.lg }} />}
+        {rel === 'outgoing' && <Button label="Requested · Cancel" kind="secondary" onPress={() => cancelRequest(userId)} style={{ marginTop: space.lg }} />}
+        {rel === 'incoming' && (
+          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.lg }}>
+            <Button label="Accept friend request" onPress={() => acceptRequest(userId)} style={{ flex: 1 }} />
+            <Button label="Decline" kind="secondary" onPress={() => declineRequest(userId)} />
+          </View>
+        )}
+        {rel === 'friend' && <Button label="Friends · Remove" kind="secondary" onPress={() => removeFriend(userId)} style={{ marginTop: space.lg }} />}
+        {!canSee && (
+          <T v="small" style={{ marginTop: space.lg, textAlign: 'center' }}>
+            {rel === 'outgoing'
+              ? `Once ${u.name.split(' ')[0]} accepts, you’ll see their ratings and posts.`
+              : `Ratings and posts are only shared between friends. Add ${u.name.split(' ')[0]} to see theirs.`}
+          </T>
         )}
       </View>
 

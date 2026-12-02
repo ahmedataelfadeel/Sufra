@@ -14,6 +14,8 @@ import type { HalalPrefs, Rating, Restaurant, User } from './types';
 type State = {
   ratings: Rating[];
   follows: Record<string, string[]>;
+  /** Your friend requests: people who asked you, and people you asked. */
+  requests: { incoming: string[]; outgoing: string[] };
   wantToTry: Record<string, string[]>;
   /** Your halal standard from the first-open questionnaire; null until answered. */
   prefs: HalalPrefs | null;
@@ -22,7 +24,7 @@ type State = {
 };
 
 const KEY = 'sufra:v3';
-const initial: State = { ratings: seed.ratings, follows: seed.follows, wantToTry: seed.wantToTry, prefs: null, orders: [] };
+const initial: State = { ratings: seed.ratings, follows: seed.follows, requests: seed.requests, wantToTry: seed.wantToTry, prefs: null, orders: [] };
 
 export * from './queries';
 import { type PlaceStats } from './queries';
@@ -35,11 +37,19 @@ type Ctx = State & {
   user: (id: string) => User;
   restaurant: (id: string) => Restaurant;
   isFriend: (id: string) => boolean;
+  /** Everyone who is friends with this person (friendship is mutual). */
+  friendsOf: (id: string) => string[];
+  /** 'friend' | 'incoming' (they asked you) | 'outgoing' (you asked) | 'none' */
+  relation: (id: string) => 'friend' | 'incoming' | 'outgoing' | 'none' | 'me';
   stats: (restaurantId: string) => PlaceStats;
   rate: (input: { restaurantId: string; score: number; review?: string; dish?: string; photoUri?: string }) => Rating;
   toggleLike: (ratingId: string) => void;
   comment: (ratingId: string, body: string) => void;
-  toggleFollow: (userId: string) => void;
+  requestFriend: (userId: string) => void;
+  cancelRequest: (userId: string) => void;
+  acceptRequest: (userId: string) => void;
+  declineRequest: (userId: string) => void;
+  removeFriend: (userId: string) => void;
   toggleWant: (restaurantId: string) => void;
   setPrefs: (prefs: HalalPrefs) => void;
   addOrder: (order: OrderRecord) => void;
@@ -67,7 +77,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const userMap = useMemo(() => new Map(seed.users.map((u) => [u.id, u])), []);
   const placeMap = useMemo(() => new Map(seed.restaurants.map((r) => [r.id, r])), []);
-  const myFollows = state.follows[seed.ME] ?? [];
+  const friendsOf = useCallback(
+    (id: string) => {
+      const out = new Set(state.follows[id] ?? []);
+      for (const [k, xs] of Object.entries(state.follows)) if (xs.includes(id)) out.add(k);
+      out.delete(id);
+      return [...out];
+    },
+    [state.follows],
+  );
+  const myFollows = useMemo(() => friendsOf(seed.ME), [friendsOf]);
+  const requests = state.requests ?? seed.requests;
 
   const stats = useCallback(
     (restaurantId: string): PlaceStats => {
@@ -94,6 +114,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     user: (id) => userMap.get(id)!,
     restaurant: (id) => placeMap.get(id)!,
     isFriend: (id) => myFollows.includes(id),
+    friendsOf,
+    relation: (id) => (id === seed.ME ? 'me' : myFollows.includes(id) ? 'friend' : requests.incoming.includes(id) ? 'incoming' : requests.outgoing.includes(id) ? 'outgoing' : 'none'),
     stats,
     rate: (input) => {
       const rating: Rating = {
@@ -130,11 +152,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             : { ...r, comments: [...r.comments, { id: `c_${Date.now()}`, userId: seed.ME, body, createdAt: new Date().toISOString() }] },
         ),
       })),
-    toggleFollow: (userId) =>
+    requestFriend: (userId) =>
       setState((s) => {
-        const mine = s.follows[seed.ME] ?? [];
-        return { ...s, follows: { ...s.follows, [seed.ME]: mine.includes(userId) ? mine.filter((u) => u !== userId) : [...mine, userId] } };
+        const r = s.requests ?? seed.requests;
+        // If they already asked you, asking back makes you friends.
+        if (r.incoming.includes(userId)) return befriend(s, userId);
+        return r.outgoing.includes(userId) ? s : { ...s, requests: { ...r, outgoing: [...r.outgoing, userId] } };
       }),
+    cancelRequest: (userId) => setState((s) => { const r = s.requests ?? seed.requests; return { ...s, requests: { ...r, outgoing: r.outgoing.filter((x) => x !== userId) } }; }),
+    acceptRequest: (userId) => setState((s) => befriend(s, userId)),
+    declineRequest: (userId) => setState((s) => { const r = s.requests ?? seed.requests; return { ...s, requests: { ...r, incoming: r.incoming.filter((x) => x !== userId) } }; }),
+    removeFriend: (userId) =>
+      setState((s) => ({
+        ...s,
+        follows: Object.fromEntries(
+          Object.entries(s.follows).map(([k, xs]) => [k, k === seed.ME ? xs.filter((x) => x !== userId) : k === userId ? xs.filter((x) => x !== seed.ME) : xs]),
+        ),
+      })),
     toggleWant: (restaurantId) =>
       setState((s) => {
         const mine = s.wantToTry[seed.ME] ?? [];
@@ -149,6 +183,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+/** Make you and this person friends, and clear any request between you. */
+function befriend(s: State, userId: string): State {
+  const r = s.requests ?? seed.requests;
+  const mine = s.follows[seed.ME] ?? [];
+  return {
+    ...s,
+    follows: { ...s.follows, [seed.ME]: mine.includes(userId) ? mine : [...mine, userId] },
+    requests: { incoming: r.incoming.filter((x) => x !== userId), outgoing: r.outgoing.filter((x) => x !== userId) },
+  };
 }
 
 export function useStore() {

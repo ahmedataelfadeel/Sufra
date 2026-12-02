@@ -14,14 +14,25 @@ export default function ReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const appW = useAppWidth();
-  const { ratings, user, restaurant, comment, me, toggleLike, toggleWant, wantToTry } = useStore();
+  const { ratings, user, restaurant, comment, me, toggleLike, toggleWant, wantToTry, isFriend } = useStore();
   const rating = ratings.find((r) => r.id === id);
   const [draft, setDraft] = useState('');
   const [composing, setComposing] = useState(false);
   const [menu, setMenu] = useState(false);
   const input = useRef<{ focus: () => void } | null>(null);
 
+  // Posts are for friends only.
   if (!rating) return null;
+  if (rating.userId !== me.id && !isFriend(rating.userId))
+    return (
+      <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.xl, paddingHorizontal: PAD, gap: space.md }}>
+        <T style={{ fontFamily: font.bold, fontSize: 20 }}>Only for friends</T>
+        <T v="small">Reviews are shared between friends. Add {user(rating.userId).name.split(' ')[0]} as a friend to see this one.</T>
+        <Tap onPress={() => router.replace(`/user/${rating.userId}`)} style={{ height: 44, justifyContent: 'center' }}>
+          <T style={{ fontFamily: font.semibold, fontSize: 15, color: color.maroon }}>See their profile</T>
+        </Tap>
+      </View>
+    );
   const u = user(rating.userId);
   const place = restaurant(rating.restaurantId);
   const isMe = u.id === me.id;

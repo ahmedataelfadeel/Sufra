@@ -13,7 +13,6 @@ import { useMyRecap } from '../../data/useRecap';
 import { dishFor, type DishKind } from '../../data/dishes';
 import { color, font, PAD, radius, space } from '../../theme';
 
-type Scope = 'friends' | 'everyone';
 type Sort = 'newest' | 'top';
 
 // Discovery chips. Each opens the place it names; Nearby is the default way in, so it's marked.
@@ -26,30 +25,31 @@ const QUICK: { label: string; icon: IconName; lead?: boolean; go: () => void }[]
 
 export default function Feed() {
   const insets = useSafeAreaInsets();
-  const { ratings, isFriend, me, wantToTry, user, restaurant } = useStore();
+  const { ratings, isFriend, me, wantToTry, user, restaurant, requests, acceptRequest, declineRequest } = useStore();
   const recap = useMyRecap();
-  const [scope, setScope] = useState<Scope>('friends');
   const [sort, setSort] = useState<Sort>('newest');
   const [panel, setPanel] = useState<'bell' | 'filter' | null>(null);
   const [seen, setSeen] = useState(false);
   const toggle = (p: NonNullable<typeof panel>) => setPanel((x) => (x === p ? null : p));
 
   const items = useMemo(() => {
-    const list = scope === 'friends' ? ratings.filter((r) => isFriend(r.userId) || r.userId === me.id) : ratings;
+    // Friends only: your posts and your friends'. Nobody else's ratings reach your feed.
+    const list = ratings.filter((r) => isFriend(r.userId) || r.userId === me.id);
     return [...list].sort((a, b) => (sort === 'top' ? b.score - a.score : 0) || b.createdAt.localeCompare(a.createdAt));
-  }, [ratings, scope, sort, isFriend, me.id]);
+  }, [ratings, sort, isFriend, me.id]);
 
   // Notifications: likes and comments other people left on your posts.
   const notes = useMemo(() => {
     const out: { key: string; text: string; ratingId: string }[] = [];
     for (const r of ratings.filter((x) => x.userId === me.id)) {
       const place = restaurant(r.restaurantId)?.name ?? 'a spot';
-      for (const c of r.comments) if (c.userId !== me.id) out.push({ key: c.id, text: `${user(c.userId).name.split(' ')[0]} commented on ${place}: “${c.body}”`, ratingId: r.id });
-      for (const l of r.likes) if (l !== me.id) out.push({ key: `${r.id}-${l}`, text: `${user(l).name.split(' ')[0]} liked your ${place} post`, ratingId: r.id });
+      for (const c of r.comments) if (c.userId !== me.id && isFriend(c.userId)) out.push({ key: c.id, text: `${user(c.userId).name.split(' ')[0]} commented on ${place}: “${c.body}”`, ratingId: r.id });
+      for (const l of r.likes) if (l !== me.id && isFriend(l)) out.push({ key: `${r.id}-${l}`, text: `${user(l).name.split(' ')[0]} liked your ${place} post`, ratingId: r.id });
     }
     return out;
-  }, [ratings, me.id, user, restaurant]);
-  const badge = seen ? 0 : notes.length;
+  }, [ratings, me.id, user, restaurant, isFriend]);
+  const incoming = requests?.incoming ?? [];
+  const badge = (seen ? 0 : notes.length) + incoming.length;
 
   const want = wantToTry[me.id] ?? [];
   const photoOf = (ids: string[]) => ratings.find((r) => ids.includes(r.restaurantId) && r.photoUri);
@@ -73,6 +73,12 @@ export default function Feed() {
         renderItem={({ item }) => <FeedCard rating={item} />}
         ItemSeparatorComponent={() => <View style={{ height: 1, marginHorizontal: PAD, backgroundColor: color.lineStrong }} />}
         contentContainerStyle={{ paddingBottom: space.xxxl }}
+        ListEmptyComponent={
+          <View style={{ padding: PAD, gap: space.sm }}>
+            <T v="small">Your feed shows posts from you and your friends. Add friends to see where they eat.</T>
+            <Link label="Find friends" onPress={() => router.push('/people')} />
+          </View>
+        }
         ListHeaderComponent={
           <View style={{ paddingTop: insets.top + space.sm }}>
             {/* 1. Header */}
@@ -155,25 +161,34 @@ export default function Feed() {
                 ))}
               </View>
             )}
-            <View style={{ flexDirection: 'row', marginHorizontal: PAD, marginTop: space.sm, borderBottomWidth: 1, borderBottomColor: color.lineStrong }}>
-              {(['friends', 'everyone'] as const).map((k) => {
-                const on = scope === k;
-                return (
-                  <Tap key={k} onPress={() => setScope(k)} accessibilityLabel={`${k === 'friends' ? 'Friends' : 'Everyone'}${on ? ', selected' : ''}`} style={{ height: 44, paddingHorizontal: 14, marginLeft: k === 'friends' ? 0 : 18, justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: on ? color.maroon : 'transparent', marginBottom: -1 }}>
-                    <T style={{ fontFamily: on ? font.semibold : font.medium, fontSize: 17, color: on ? color.maroon : color.inkSoft }}>{k === 'friends' ? 'Friends' : 'Everyone'}</T>
-                  </Tap>
-                );
-              })}
-            </View>
+            <View style={{ height: 1, marginHorizontal: PAD, marginTop: space.md, backgroundColor: color.lineStrong }} />
           </View>
         }
       />
 
       {panel === 'bell' && (
         <Popover top={top} right={PAD - 4}>
-          {notes.length === 0 ? (
+          {incoming.map((id) => {
+            const who = user(id);
+            return (
+              <View key={id} style={{ paddingHorizontal: space.md, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.line }}>
+                <T style={{ fontSize: 14, lineHeight: 19 }} onPress={() => { setPanel(null); router.push(`/user/${id}`); }}>
+                  <T style={{ fontFamily: font.bold, fontSize: 14 }}>{who.name}</T> wants to be friends
+                </T>
+                <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
+                  <Tap onPress={() => acceptRequest(id)} accessibilityLabel={`Accept ${who.name}`} style={{ height: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: color.maroon, justifyContent: 'center' }}>
+                    <T style={{ fontFamily: font.semibold, fontSize: 14, color: color.white }}>Accept</T>
+                  </Tap>
+                  <Tap onPress={() => declineRequest(id)} accessibilityLabel={`Decline ${who.name}`} style={{ height: 36, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: color.lineStrong, justifyContent: 'center' }}>
+                    <T style={{ fontFamily: font.semibold, fontSize: 14 }}>Decline</T>
+                  </Tap>
+                </View>
+              </View>
+            );
+          })}
+          {notes.length === 0 && incoming.length === 0 ? (
             <T v="small" style={{ padding: space.md }}>You’re all caught up.</T>
-          ) : (
+          ) : notes.length === 0 ? null : (
             notes.slice(0, 6).map((n) => (
               <Tap key={n.key} onPress={() => { setPanel(null); router.push(`/post/${n.ratingId}`); }} style={{ paddingHorizontal: space.md, paddingVertical: 10 }}>
                 <T numberOfLines={2} style={{ fontSize: 14, lineHeight: 19 }}>{n.text}</T>

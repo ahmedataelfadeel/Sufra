@@ -79,6 +79,7 @@ export default function RootLayout() {
               <Stack.Screen name="welcome" options={{ animation: "fade" }} />
               <Stack.Screen name="order" />
               <Stack.Screen name="friends" />
+              <Stack.Screen name="people" />
               <Stack.Screen name="rate" options={{ presentation: "modal" }} />
               <Stack.Screen name="recap" options={{ presentation: "fullScreenModal", animation: "fade" }} />
             </Stack>

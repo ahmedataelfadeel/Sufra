@@ -34,12 +34,11 @@ export default function RestaurantScreen() {
   const [index, setIndex] = useState(0);
   const [tab, setTab] = useState<TabKey>('overview');
 
-  const { mine, friends, community } = useMemo(() => {
+  const { mine, friends } = useMemo(() => {
     const all = ratings.filter((r) => r.restaurantId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return {
       mine: all.find((r) => r.userId === me.id),
       friends: all.filter((r) => isFriend(r.userId)),
-      community: all.filter((r) => r.userId !== me.id && !isFriend(r.userId)),
     };
   }, [ratings, id, isFriend, me.id]);
 
@@ -215,12 +214,6 @@ export default function RestaurantScreen() {
               <T v="small" style={{ paddingHorizontal: PAD }}>None of your friends have ranked this yet. Be the first.</T>
             ) : (
               friends.map((r, i) => <Review key={r.id} rating={r} first={i === 0} />)
-            )}
-            <SectionHead title="From the community" />
-            {community.length === 0 ? (
-              <T v="small" style={{ paddingHorizontal: PAD }}>No community reviews yet.</T>
-            ) : (
-              community.map((r, i) => <Review key={r.id} rating={r} first={i === 0} />)
             )}
             <T v="caption" style={{ paddingHorizontal: PAD, marginTop: space.xl }}>
               Ratings and reviews in this build are demo content, not real customer reviews.
