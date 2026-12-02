@@ -63,7 +63,7 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, 
 export const radius = { sm: 8, photo: 8, md: 10, lg: 10, pill: 16 } as const;
 
 /** Screen padding. */
-export const PAD = 16;
+export const PAD = 18;
 
 export type Tier = 'great' | 'fine' | 'low';
 /** Score scale: great 4.5+, fine 3.0–4.4, low under 3. */

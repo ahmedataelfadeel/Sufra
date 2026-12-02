@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { sectionTitle, WORDMARK } from '../../components/Header';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -85,7 +86,7 @@ export default function Feed() {
           <View style={{ paddingTop: insets.top + space.sm }}>
             {/* 1. Header */}
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, height: 52 }}>
-              <Wordmark />
+              <Wordmark size={WORDMARK} />
               <View style={{ flex: 1 }} />
               <Tap
                 onPress={() => {
@@ -104,7 +105,7 @@ export default function Feed() {
             <Tap
               onPress={() => router.push({ pathname: '/explore', params: { view: 'list', focus: String(Date.now()) } })}
               accessibilityLabel="Search spots, dishes, friends"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, marginHorizontal: PAD, marginTop: space.xs, paddingHorizontal: 14, borderRadius: 12, backgroundColor: color.sunken }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, marginHorizontal: PAD, marginTop: space.xs, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.sunken }}
             >
               <Icon name="search" size={19} color={color.ink} strokeWidth={1.7} />
               <T style={{ fontSize: 16, color: color.inkSoft }}>Spots, dishes, friends</T>
@@ -118,10 +119,10 @@ export default function Feed() {
                   haptic
                   onPress={q.go}
                   accessibilityLabel={q.label}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: 18, borderWidth: 1, borderColor: q.lead ? color.mustardTint : color.lineStrong, backgroundColor: q.lead ? color.mustardTint : color.paper }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 16, borderRadius: 19, borderWidth: 1, borderColor: q.lead ? color.mustard : color.lineStrong, backgroundColor: q.lead ? color.mustard : color.paper }}
                 >
                   <Icon name={q.icon} size={14} color={color.ink} strokeWidth={1.8} />
-                  <T style={{ fontFamily: font.medium, fontSize: 14, color: color.ink }}>{q.label}</T>
+                  <T style={{ fontFamily: font.medium, fontSize: 15, color: color.ink }}>{q.label}</T>
                 </Tap>
               ))}
             </ScrollView>
@@ -132,7 +133,7 @@ export default function Feed() {
 
             {/* 5. Your lists */}
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, marginTop: space.lg }}>
-              <T style={{ flex: 1, fontFamily: font.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 }}>Your lists</T>
+              <T style={{ flex: 1, ...sectionTitle }}>Your lists</T>
               <Link label="See all" onPress={() => router.push('/lists')} />
             </View>
             <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: PAD, marginTop: 2 }}>
@@ -150,7 +151,7 @@ export default function Feed() {
 
             {/* 6. At the table */}
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, marginTop: space.xl }}>
-              <T style={{ flex: 1, fontFamily: font.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.4 }}>At the table</T>
+              <T style={{ flex: 1, ...sectionTitle }}>At the table</T>
               <Tap onPress={() => toggle('filter')} accessibilityLabel={`Sort posts: ${sort === 'top' ? 'top rated' : 'newest'}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: color.lineStrong }}>
                 <Icon name="sliders" size={18} color={color.ink} strokeWidth={1.7} />
               </Tap>
@@ -158,8 +159,8 @@ export default function Feed() {
             {panel === 'filter' && (
               <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: PAD, marginTop: space.sm }}>
                 {([['newest', 'Newest'], ['top', 'Top rated']] as const).map(([k, label]) => (
-                  <Tap key={k} onPress={() => { setSort(k); setPanel(null); }} accessibilityLabel={`Sort by ${label}`} style={{ height: 36, paddingHorizontal: 13, justifyContent: 'center', borderRadius: 18, borderWidth: 1, borderColor: sort === k ? color.maroon : color.lineStrong, backgroundColor: sort === k ? color.maroon : color.paper }}>
-                    <T style={{ fontFamily: font.medium, fontSize: 14, color: sort === k ? color.white : color.ink }}>{label}</T>
+                  <Tap key={k} onPress={() => { setSort(k); setPanel(null); }} accessibilityLabel={`Sort by ${label}`} style={{ height: 38, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 19, borderWidth: 1, borderColor: sort === k ? color.mustard : color.lineStrong, backgroundColor: sort === k ? color.mustard : color.paper }}>
+                    <T style={{ fontFamily: font.medium, fontSize: 15, color: color.ink }}>{label}</T>
                   </Tap>
                 ))}
               </View>

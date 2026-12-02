@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackBar, PageTitle } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { T, Tap } from '../components/ui';
 import { OPEN_PREFS, useStore } from '../data/store';
-import { color, font, space } from '../theme';
+import { color, font, space, PAD } from '../theme';
 
-const PAD = 18;
 const TOGGLES = [
   { key: 'zabihaOnly', label: 'Zabiha only' },
   { key: 'handSlaughterOnly', label: 'Hand-slaughtered only' },
@@ -24,14 +24,10 @@ export default function Settings() {
   const p = prefs ?? OPEN_PREFS;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: color.paper }} contentContainerStyle={{ paddingTop: insets.top + space.xs, paddingBottom: space.xxxl }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', height: 52, paddingHorizontal: PAD - 10 }}>
-        <Tap onPress={() => router.back()} accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="arrowLeft" size={24} strokeWidth={1.8} />
-        </Tap>
-        <T style={{ flex: 1, textAlign: 'center', fontFamily: font.bold, fontSize: 21, marginRight: 44 }}>Settings</T>
-      </View>
+      <BackBar label="Profile" fallback="/me" />
+      <PageTitle title="Settings" style={{ paddingHorizontal: PAD, marginTop: space.xs }} />
 
-      <View style={{ paddingHorizontal: PAD, marginTop: space.md }}>
+      <View style={{ paddingHorizontal: PAD, marginTop: space.xl }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Icon name="shield" size={18} color={color.maroon} />
           <T style={{ flex: 1, fontFamily: font.bold, fontSize: 18 }}>Your halal standard</T>

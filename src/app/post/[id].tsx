@@ -72,7 +72,7 @@ export default function ReviewScreen() {
         {rating.photoUri ? <Photo uri={rating.photoUri} width={photoW} height={Math.round(photoW * 0.53)} alt={`${rating.dish ?? 'Food'} at ${place.name}`} rounded={12} /> : null}
 
         <Tap onPress={() => router.push(`/restaurant/${place.id}`)} accessibilityLabel={`Open ${place.name}`} style={{ marginTop: rating.photoUri ? space.lg : space.xs }}>
-          <T style={{ fontFamily: font.archivo, fontSize: 38, lineHeight: 40, color: color.ink }}>{place.name.toUpperCase()}</T>
+          <T style={{ fontFamily: font.extrabold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: color.ink }}>{place.name}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
             <Icon name="pin" size={15} color={color.inkSoft} />
             <T style={{ fontSize: 16, color: color.inkSoft }}>

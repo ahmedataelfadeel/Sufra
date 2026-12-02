@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { useStore } from '../data/store';
 import { color, font, space } from '../theme';
+import { sectionTitle } from './Header';
 import { Icon } from './Icon';
 import { Photo, T, Tap } from './ui';
 
@@ -18,7 +19,7 @@ export function PendingReviews({ style }: { style?: object }) {
   if (!left.length) return null;
   return (
     <View style={[{ gap: 10 }, style]}>
-      <T style={{ fontFamily: font.bold, fontSize: 18 }}>Your photos, ready to post</T>
+      <T style={sectionTitle}>Your photos, ready to post</T>
       {left.map((d) => {
         const place = restaurant(d.placeId);
         return (

@@ -6,9 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
 import { Avatar, Button, T, Tap } from '../components/ui';
 import { useStore } from '../data/store';
-import { color, font, space } from '../theme';
+import { color, font, space, PAD } from '../theme';
 
-const PAD = 18;
 
 export default function EditProfile() {
   const insets = useSafeAreaInsets();
@@ -27,7 +26,7 @@ export default function EditProfile() {
         <Tap onPress={() => router.back()} accessibilityLabel="Cancel" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="close" size={22} />
         </Tap>
-        <T style={{ flex: 1, textAlign: 'center', fontFamily: font.bold, fontSize: 21, marginRight: 44 }}>Edit profile</T>
+        <T style={{ flex: 1, textAlign: 'center', fontFamily: font.bold, fontSize: 18, marginRight: 44 }}>Edit profile</T>
       </View>
       <View style={{ alignItems: 'center', marginTop: space.md }}>
         <Avatar user={me} size={96} />

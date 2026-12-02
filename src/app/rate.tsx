@@ -60,7 +60,7 @@ export default function Rate() {
         <Tap onPress={() => router.back()} accessibilityLabel="Close">
           <Icon name="close" size={22} />
         </Tap>
-        <T v="heading" style={{ flex: 1, textAlign: 'center' }}>
+        <T style={{ flex: 1, textAlign: 'center', fontFamily: font.bold, fontSize: 18 }}>
           {place ? (existing ? 'Update rating' : 'Rate') : 'Where did you eat?'}
         </T>
         <View style={{ width: 22 }} />

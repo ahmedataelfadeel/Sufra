@@ -8,15 +8,16 @@ import { photoSource } from '../data/ownPhotos';
 import { useStore } from '../data/store';
 import type { Rating } from '../data/types';
 import { useAppWidth } from '../layout';
-import { color, font, space } from '../theme';
+import { color, font, space, PAD } from '../theme';
 import { FeedCard } from './FeedCard';
+import { BackBar, PageTitle, sectionTitle, WORDMARK } from './Header';
+import { Wordmark } from './Wordmark';
 import { Icon } from './Icon';
 import { PlaceThumb } from './PlaceSheet';
 import { PendingReviews } from './PendingReviews';
 import { RecapEntry } from './RecapEntry';
 import { Avatar, Button, Score, T, Tap } from './ui';
 
-const PAD = 18;
 type Tab = 'ranked' | 'reviews' | 'photos';
 
 /**
@@ -52,23 +53,21 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.xs, paddingBottom: space.xxxl }}>
         {/* Header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', height: 52, paddingHorizontal: PAD - 10 }}>
-          <View style={{ width: 44 }}>
-            {back && (
-              <Tap onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="arrowLeft" size={24} strokeWidth={1.8} />
-              </Tap>
-            )}
+        {isMe || !back ? (
+          <View style={{ paddingHorizontal: PAD, paddingTop: space.xs }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Wordmark size={WORDMARK} />
+              {isMe && (
+                <Tap onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={{ width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
+                  <Icon name="gear" size={24} strokeWidth={1.6} />
+                </Tap>
+              )}
+            </View>
+            <PageTitle title={isMe ? 'Your profile' : first} style={{ marginTop: space.xs, marginBottom: space.lg }} />
           </View>
-          <T style={{ flex: 1, textAlign: 'center', fontFamily: font.bold, fontSize: 21, letterSpacing: -0.3 }}>{isMe ? 'Your profile' : first}</T>
-          <View style={{ width: 44 }}>
-            {isMe && (
-              <Tap onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="gear" size={24} strokeWidth={1.6} />
-              </Tap>
-            )}
-          </View>
-        </View>
+        ) : (
+          <BackBar />
+        )}
 
         {/* Identity */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: PAD, marginTop: space.sm }}>
@@ -142,7 +141,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
               <View style={{ paddingHorizontal: PAD }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: space.lg }}>
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontFamily: font.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.4 }}>{isMe ? 'Your rankings' : `${first}’s rankings`}</T>
+                    <T style={{ ...sectionTitle }}>{isMe ? 'Your rankings' : `${first}’s rankings`}</T>
                     <T style={{ fontSize: 15, lineHeight: 21, color: color.inkSoft }}>Ranked by {isMe ? 'your' : 'their'} ratings</T>
                   </View>
                   {cuisineList.length > 1 && (

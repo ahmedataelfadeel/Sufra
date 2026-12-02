@@ -2,11 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackBar, PageTitle } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { PlaceRow } from '../components/PlaceRow';
 import { T, Tap } from '../components/ui';
 import { useBuzzing } from '../data/useBuzzing';
-import { color, font, space } from '../theme';
+import { color, font, space, PAD } from '../theme';
 
 /** "See all" from the feed: every place your friends rated this week. */
 export default function FriendsThisWeek() {
@@ -15,12 +16,8 @@ export default function FriendsThisWeek() {
   const places = useBuzzing(100, 7, trending);
   return (
     <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.sm, height: 56 }}>
-        <Tap onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="chevronLeft" size={24} />
-        </Tap>
-        <T style={{ fontFamily: font.extrabold, fontSize: 20, letterSpacing: -0.4 }}>{trending ? 'Trending this week' : 'Where friends ate this week'}</T>
-      </View>
+      <BackBar label="Home" />
+      <PageTitle title={trending ? 'Trending this week' : 'Where friends ate this week'} style={{ paddingHorizontal: PAD, marginTop: space.xs, marginBottom: space.md }} />
       <FlatList
         data={places}
         keyExtractor={(x) => x.place.id}

@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { PageTitle, sectionTitle, WORDMARK } from '../../components/Header';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,9 +9,8 @@ import { Mosaic } from '../../components/Mosaic';
 import { AvatarStack, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
 import { useStore } from '../../data/store';
-import { color, font, space } from '../../theme';
+import { color, font, space, PAD } from '../../theme';
 
-const PAD = 18;
 
 export type ListSummary = { id: string; name: string; placeIds: string[]; privacy: 'private' | 'shared'; collaborators: string[]; ownerId: string; icon: IconName };
 
@@ -44,9 +44,8 @@ export default function Lists() {
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: PAD }}>
         <View style={{ flex: 1 }}>
-          <Wordmark size={30} />
-          <T style={{ fontFamily: font.extrabold, fontSize: 34, lineHeight: 40, letterSpacing: -0.8, marginTop: space.sm }}>Your lists</T>
-          <T style={{ fontSize: 17, lineHeight: 23, color: color.inkSoft }}>Good spots, kept close.</T>
+          <Wordmark size={WORDMARK} />
+          <PageTitle title="Your lists" sub="Good spots, kept close." style={{ marginTop: space.sm }} />
         </View>
         <Tap onPress={create} accessibilityLabel="New list" style={{ width: 44, height: 44, borderRadius: 10, borderWidth: 1.5, borderColor: color.maroon, alignItems: 'center', justifyContent: 'center', marginTop: space.sm }}>
           <Icon name="plus" size={22} color={color.maroon} strokeWidth={1.9} />
@@ -77,7 +76,7 @@ export default function Lists() {
 
       {/* Collections */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, marginTop: space.lg }}>
-        <T style={{ flex: 1, fontFamily: font.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.4 }}>{tab === 'mine' ? 'Your collections' : 'From your friends'}</T>
+        <T style={{ flex: 1, ...sectionTitle }}>{tab === 'mine' ? 'Your collections' : 'From your friends'}</T>
         {tab === 'mine' && (
           <Tap onPress={create} accessibilityLabel="New list" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Icon name="plus" size={16} color={color.maroon} strokeWidth={2} />

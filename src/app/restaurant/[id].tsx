@@ -109,7 +109,7 @@ export default function RestaurantScreen() {
         </View>
 
         <View style={{ paddingHorizontal: SIDE, paddingTop: space.xl }}>
-          <T style={{ fontFamily: font.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 }}>{place.name}</T>
+          <T style={{ fontFamily: font.extrabold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}>{place.name}</T>
 
           {/* Stars and review count, from real ratings only. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.sm }}>

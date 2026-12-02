@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackBar, PageTitle } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { Avatar, T, Tap } from '../components/ui';
 import { useStore } from '../data/store';
@@ -20,19 +21,12 @@ export default function People() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: PAD - 10, height: 56 }}>
-        <Tap onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="arrowLeft" size={24} strokeWidth={1.8} />
-        </Tap>
-        <T style={{ fontFamily: font.bold, fontSize: 20, letterSpacing: -0.3 }}>Find friends</T>
-      </View>
+      <BackBar />
+      <PageTitle title="Find friends" sub="Ratings and posts are only shared between friends." style={{ paddingHorizontal: PAD, marginTop: space.xs, marginBottom: space.lg }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, marginHorizontal: PAD, paddingHorizontal: 14, borderRadius: 12, backgroundColor: color.sunken }}>
         <Icon name="search" size={19} color={color.ink} strokeWidth={1.7} />
         <TextInput value={q} onChangeText={setQ} placeholder="Name or @handle" placeholderTextColor={color.inkSoft} autoCapitalize="none" style={{ flex: 1, height: 44, fontFamily: font.body, fontSize: 16, color: color.ink, outlineWidth: 0 }} />
       </View>
-      <T v="small" style={{ paddingHorizontal: PAD, marginTop: space.md }}>
-        Ratings and posts are only shared between friends.
-      </T>
       <FlatList
         data={list}
         keyExtractor={(u) => u.id}

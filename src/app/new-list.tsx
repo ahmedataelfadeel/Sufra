@@ -6,9 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components/Icon';
 import { Avatar, T, Tap } from '../components/ui';
 import { useStore } from '../data/store';
-import { color, font, space } from '../theme';
+import { color, font, space, PAD } from '../theme';
 
-const PAD = 18;
 
 /** Make a list: name, optional note, privacy (Private by default), then add spots. */
 export default function NewList() {

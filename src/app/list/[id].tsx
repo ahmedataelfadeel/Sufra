@@ -3,14 +3,14 @@ import { useMemo, useState } from 'react';
 import { Modal, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackBar, PageTitle } from '../../components/Header';
 import { Icon } from '../../components/Icon';
 import { CommunityLine, PlaceThumb } from '../../components/PlaceSheet';
 import { AvatarStack, T, Tap } from '../../components/ui';
 import { fmtMiles, matchesQuery, milesFrom, useStore } from '../../data/store';
 import { usePrefs } from '../../data/usePrefs';
-import { color, font, space } from '../../theme';
+import { color, font, space, PAD } from '../../theme';
 
-const PAD = 18;
 
 /** One list. "want" is your built-in Want to try list. */
 export default function ListDetail() {
@@ -40,7 +40,7 @@ export default function ListDetail() {
   if (!allowed) {
     return (
       <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + 4 }}>
-        <BackBar onBack={back} />
+        <BackBar label="Lists" fallback="/lists" />
         <View style={{ padding: PAD }}>
           <T style={{ fontFamily: font.bold, fontSize: 22 }}>This list isn’t available</T>
           <T style={{ fontSize: 15, lineHeight: 21, color: color.inkSoft, marginTop: 6 }}>It may be private, or it was removed.</T>
@@ -52,9 +52,9 @@ export default function ListDetail() {
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + space.xxxl }}>
-        <BackBar onBack={back} />
+        <BackBar label="Lists" fallback="/lists" />
         <View style={{ paddingHorizontal: PAD, marginTop: space.sm }}>
-          <T style={{ fontFamily: font.extrabold, fontSize: 32, lineHeight: 38, letterSpacing: -0.7 }}>{name}</T>
+          <PageTitle title={name} />
           {!!list?.description && <T style={{ fontSize: 16, lineHeight: 22, color: color.inkSoft, marginTop: 4 }}>{list.description}</T>}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
             <Icon name={list?.privacy === 'shared' ? 'people' : 'lock'} size={16} color={color.inkSoft} strokeWidth={1.7} />
@@ -133,17 +133,6 @@ export default function ListDetail() {
           </ScrollView>
         </View>
       </Modal>
-    </View>
-  );
-}
-
-function BackBar({ onBack }: { onBack: () => void }) {
-  return (
-    <View style={{ height: 52, justifyContent: 'center', paddingHorizontal: PAD - 8 }}>
-      <Tap onPress={onBack} accessibilityLabel="Back to Lists" style={{ height: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8 }}>
-        <Icon name="arrowLeft" size={22} strokeWidth={1.8} />
-        <T style={{ fontFamily: font.semibold, fontSize: 17 }}>Lists</T>
-      </Tap>
     </View>
   );
 }

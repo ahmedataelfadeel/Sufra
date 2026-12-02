@@ -3,13 +3,13 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BackBar, PageTitle, Segment } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { Avatar, T, Tap } from '../components/ui';
 import { useStore } from '../data/store';
 import { monthName, standings, type Period } from '../data/leaderboard';
-import { color, font, space } from '../theme';
+import { color, font, space, PAD } from '../theme';
 
-const PAD = 18;
 export default function Leaderboard() {
   const insets = useSafeAreaInsets();
   const { me, ratings, friendsOf, user } = useStore();
@@ -34,33 +34,19 @@ export default function Leaderboard() {
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + space.xxxl }}>
-        {/* Top bar */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: PAD - 8, height: 52 }}>
-          <Tap onPress={() => (router.canGoBack() ? router.back() : router.replace('/lists'))} accessibilityLabel="Back to Lists" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8 }}>
-            <Icon name="arrowLeft" size={22} strokeWidth={1.8} />
-            <T style={{ fontFamily: font.semibold, fontSize: 17 }}>Lists</T>
-          </Tap>
-          <Tap onPress={() => setInfo(true)} accessibilityLabel="How the leaderboard works" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="info" size={22} strokeWidth={1.7} />
-          </Tap>
-        </View>
+        <BackBar
+          label="Lists"
+          fallback="/lists"
+          right={
+            <Tap onPress={() => setInfo(true)} accessibilityLabel="How the leaderboard works" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="info" size={22} strokeWidth={1.7} />
+            </Tap>
+          }
+        />
+        <PageTitle title={'Good food.\nGreat company.'} sub="A little friendly competition." style={{ paddingHorizontal: PAD, marginTop: space.xs }} />
 
-        {/* Hero */}
-        <View style={{ paddingHorizontal: PAD, marginTop: space.sm }}>
-          <T style={{ fontFamily: font.archivo, fontSize: 44, lineHeight: 46, letterSpacing: -0.6, color: color.maroon, textTransform: 'uppercase' }}>{'Good food.\nGreat company.'}</T>
-          <T style={{ fontSize: 17, lineHeight: 23, color: color.inkSoft, marginTop: space.sm }}>A little friendly competition.</T>
-        </View>
-
-        {/* The one time selector */}
-        <View style={{ flexDirection: 'row', marginHorizontal: PAD, marginTop: space.lg, padding: 4, borderRadius: 12, backgroundColor: color.sunken }}>
-          {([['month', 'This month'], ['all', 'All time']] as const).map(([k, label]) => {
-            const on = period === k;
-            return (
-              <Tap key={k} onPress={() => setPeriod(k)} accessibilityLabel={`${label}${on ? ', selected' : ''}`} style={{ flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? color.paper : 'transparent', borderWidth: on ? 1 : 0, borderColor: color.lineStrong }}>
-                <T style={{ fontFamily: on ? font.semibold : font.body, fontSize: 16, color: on ? color.ink : color.inkSoft }}>{label}</T>
-              </Tap>
-            );
-          })}
+        <View style={{ marginHorizontal: PAD, marginTop: space.lg }}>
+          <Segment stretch options={[['month', 'This month'], ['all', 'All time']] as const} value={period} onChange={setPeriod} />
         </View>
 
         <View style={{ paddingHorizontal: PAD, marginTop: space.md }}>

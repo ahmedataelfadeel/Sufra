@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PageTitle, Segment, WORDMARK } from '../../components/Header';
 import { Icon } from '../../components/Icon';
 import { CommunityLine, PlaceSheet, PlaceThumb } from '../../components/PlaceSheet';
 import { PlacesMap } from '../../components/PlacesMap';
@@ -11,12 +12,11 @@ import { Wordmark } from '../../components/Wordmark';
 import { askLocation, resumeLocation, useHere } from '../../data/location';
 import { ANCHORS, fmtMiles, matchedDish, matchesQuery, milesFrom, useStore } from '../../data/store';
 import { usePrefs } from '../../data/usePrefs';
-import { color, font, space } from '../../theme';
+import { color, font, space, PAD } from '../../theme';
 
 type Sort = 'near' | 'top';
 type Area = { key: string; label: string; lat: number; lng: number };
 const PAGE = 40;
-const PAD = 18;
 
 export default function Explore() {
   const insets = useSafeAreaInsets();
@@ -103,8 +103,8 @@ export default function Explore() {
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: PAD }}>
         <View style={{ flex: 1 }}>
-          <Wordmark size={22} />
-          <T style={{ fontFamily: font.extrabold, fontSize: 34, lineHeight: 40, letterSpacing: -0.8, marginTop: 2 }}>Explore</T>
+          <Wordmark size={WORDMARK} />
+          <PageTitle title="Explore" style={{ marginTop: space.sm }} />
         </View>
         <Tap onPress={() => router.push('/me')} accessibilityLabel="Your profile" style={{ marginBottom: 4 }}>
           <Avatar user={me} size={46} />
@@ -165,13 +165,7 @@ export default function Explore() {
           <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 17 }}>{area.label}</T>
           <Icon name="chevronDown" size={15} color={color.inkSoft} strokeWidth={2} />
         </Tap>
-        <View style={{ flexDirection: 'row', padding: 2, borderRadius: 8, borderWidth: 1, borderColor: color.lineStrong }}>
-          {(['map', 'list'] as const).map((k) => (
-            <Tap key={k} onPress={() => setView(k)} accessibilityLabel={`${k === 'map' ? 'Map' : 'List'}${view === k ? ', selected' : ''}`} style={{ height: 36, minWidth: 64, paddingHorizontal: 14, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: view === k ? color.maroon : 'transparent' }}>
-              <T style={{ fontFamily: font.medium, fontSize: 15, color: view === k ? color.white : color.ink }}>{k === 'map' ? 'Map' : 'List'}</T>
-            </Tap>
-          ))}
-        </View>
+        <Segment options={[['map', 'Map'], ['list', 'List']] as const} value={view} onChange={setView} />
       </View>
 
       {view === 'map' ? (
