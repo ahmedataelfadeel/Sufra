@@ -11,9 +11,11 @@ import { Pin, PinCard } from './PinCard';
 // crawl. We only draw what's inside the visible region, capped, and say so.
 const MAX_PINS = 80;
 
-export function PlacesMap({ places, center }: { places: Restaurant[]; center: { lat: number; lng: number } }) {
+export function PlacesMap({ places, center, you }: { places: Restaurant[]; center: { lat: number; lng: number }; you?: { lat: number; lng: number } }) {
   const { stats } = useStore();
-  const initial: Region = { latitude: center.lat, longitude: center.lng, latitudeDelta: 0.35, longitudeDelta: 0.35 };
+  // Centred on you: a tighter view (about 3 miles across) so nearby spots are readable.
+  const near = !!you && you.lat === center.lat && you.lng === center.lng;
+  const initial: Region = { latitude: center.lat, longitude: center.lng, latitudeDelta: near ? 0.06 : 0.35, longitudeDelta: near ? 0.06 : 0.35 };
   const [region, setRegion] = useState<Region>(initial);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const picked = pickedId ? places.find((p) => p.id === pickedId) : undefined;
@@ -37,6 +39,8 @@ export function PlacesMap({ places, center }: { places: Restaurant[]; center: { 
         onRegionChangeComplete={setRegion}
         onPress={() => setPickedId(null)}
         showsPointsOfInterests={false}
+        showsUserLocation={!!you}
+        showsMyLocationButton={!!you}
       >
         {visible.pins.map((p) => {
           const st = stats(p.id);

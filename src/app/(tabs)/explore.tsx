@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,17 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { PlaceRow } from '../../components/PlaceRow';
 import { PlacesMap } from '../../components/PlacesMap';
-import { Chip, Divider, T, Tap, dot, priceLabel } from '../../components/ui';
-import { ANCHORS, type Anchor, fmtMiles, matchedDish, matchesFilters, matchesQuery, milesFrom, useStore } from '../../data/store';
-import type { HalalFilter } from '../../data/types';
+import { Divider, T, Tap, dot, priceLabel } from '../../components/ui';
+import { ANCHORS, type Anchor, fmtMiles, matchedDish, matchesQuery, milesFrom, useStore } from '../../data/store';
 import { usePrefs } from '../../data/usePrefs';
+import { askLocation, resumeLocation, useHere } from '../../data/location';
 import { color, font, radius, space } from '../../theme';
 
-const FILTERS: { key: HalalFilter; label: string; excludes?: HalalFilter }[] = [
-  { key: 'hand', label: 'Hand-slaughtered' },
-  { key: 'noPork', label: 'No pork' },
-  { key: 'noAlcohol', label: 'No alcohol or wine' },
-];
 
 const SUGGESTIONS = ['birria', 'biryani', 'shawarma', 'dumplings', 'burger', 'koobideh'];
 
@@ -32,42 +27,37 @@ export default function Explore() {
   // The feed's search bar opens Explore with the field focused.
   useEffect(() => { if (params.focus) setTimeout(() => input.current?.focus(), 50); }, [params.focus]);
   const [q, setQ] = useState('');
-  const [filters, setFilters] = useState<Set<HalalFilter>>(new Set());
   // The Map tab opens on the map; search and the quick actions open the list.
   const [view, setView] = useState<'list' | 'map'>(params.view ?? 'map');
   useEffect(() => { if (params.view) setView(params.view); }, [params.view, params.focus]);
   const openNow = params.open === '1';
   const [sort, setSort] = useState<Sort>('near');
-  const [anchor, setAnchor] = useState<Anchor>(ANCHORS[0]);
-  const [certifiedOnly, setCertifiedOnly] = useState(false);
+  const here = useHere();
+  const you = useMemo(() => (here.coords ? { key: 'you', label: 'You', ...here.coords } : undefined), [here.coords]);
+  const [picked, setAnchor] = useState<Anchor | null>(null);
+  // Once you share your location, Explore centres on you unless you pick another city.
+  const anchor = (picked ?? you ?? ANCHORS[0]) as Anchor;
+  const anchors = (you ? [you, ...ANCHORS] : ANCHORS) as Anchor[];
+  useEffect(() => {
+    resumeLocation();
+  }, []);
   const [limit, setLimit] = useState(PAGE);
   const { visible, answered } = usePrefs();
-  const [mineOnly, setMineOnly] = useState(true);
-  const tailored = answered && mineOnly;
-
-  const toggle = (f: (typeof FILTERS)[number]) =>
-    setFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(f.key)) next.delete(f.key);
-      else {
-        next.add(f.key);
-        if (f.excludes) next.delete(f.excludes);
-      }
-      return next;
-    });
+  // Your halal standard (set in Profile) always applies here; there are no other halal filters.
+  const tailored = answered;
 
   // Distance is from the chosen anchor. Top rated still breaks ties by distance
   // so places nobody has rated yet don't all pile up in random order.
   const results = useMemo(() => {
     const dist = new Map(restaurants.map((r) => [r.id, milesFrom(r, anchor)]));
-    const list = restaurants.filter((r) => matchesQuery(r, q) && matchesFilters(r, filters) && (!certifiedOnly || r.halal.path === 'certified') && (!tailored || visible(r)));
+    const list = restaurants.filter((r) => matchesQuery(r, q) && (!tailored || visible(r)));
     return list
       .map((r) => ({ r, d: dist.get(r.id)!, s: stats(r.id).avg }))
       .sort((a, b) => (sort === 'top' ? b.s - a.s || a.d - b.d : a.d - b.d))
       .map((x) => ({ ...x.r, _miles: x.d }));
-  }, [restaurants, q, filters, sort, stats, anchor, certifiedOnly, tailored, visible]);
+  }, [restaurants, q, sort, stats, anchor, tailored, visible]);
   const shown = results.slice(0, limit);
-  useEffect(() => setLimit(PAGE), [q, filters, sort, certifiedOnly, tailored]);
+  useEffect(() => setLimit(PAGE), [q, sort, tailored]);
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.md }}>
@@ -120,24 +110,36 @@ export default function Explore() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, marginTop: space.md }}>
           <Icon name="shield" size={16} color={color.maroon} />
           <T v="small" style={{ flex: 1 }}>
-            {tailored ? 'Showing places that fit your halal standard. ' : 'Showing every place. '}
-            <T v="smallStrong" style={{ color: color.maroon }} onPress={() => setMineOnly((v) => !v)}>
-              {tailored ? 'Show all' : 'Only mine'}
+            Showing places that fit your halal standard.{' '}
+            <T v="smallStrong" style={{ color: color.maroon }} onPress={() => router.push('/me')}>
+              Change it in Profile
             </T>
           </T>
         </View>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 36, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.sm, alignItems: 'center' }}>
-        <Chip label="Certified" active={certifiedOnly} onPress={() => setCertifiedOnly((v) => !v)} />
-        {FILTERS.map((f) => (
-          <Chip key={f.key} label={f.label} active={filters.has(f.key)} onPress={() => toggle(f)} />
-        ))}
-      </ScrollView>
+
+      {here.status !== 'granted' && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginHorizontal: space.lg, marginTop: space.md, padding: space.md, borderRadius: 12, backgroundColor: color.sunken }}>
+          <Icon name="navigate" size={18} color={color.maroon} />
+          <T v="small" style={{ flex: 1 }}>
+            {here.status === 'denied'
+              ? 'Location is off, so distances are from USC. Turn it on in Settings to see what’s near you.'
+              : here.status === 'unavailable'
+                ? 'We couldn’t get your location. Distances are from USC for now.'
+                : 'See halal spots near you, not just near campus.'}
+          </T>
+          {(here.status === 'unasked' || here.status === 'asking' || here.status === 'unavailable') && (
+            <Tap haptic onPress={() => { setAnchor(null); askLocation(); }} accessibilityLabel="Use my location" style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: color.maroon, justifyContent: 'center' }}>
+              <T style={{ fontFamily: font.semibold, fontSize: 13, color: color.white }}>{here.status === 'asking' ? 'Locating…' : 'Use my location'}</T>
+            </Tap>
+          )}
+        </View>
+      )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.lg, alignItems: 'center' }}>
         <T v="eyebrow">Near</T>
-        {ANCHORS.map((a) => {
+        {anchors.map((a) => {
           const on = a.key === anchor.key;
           return (
             <Tap key={a.key} haptic onPress={() => { setAnchor(a); setLimit(PAGE); }}>
@@ -181,7 +183,7 @@ export default function Explore() {
       </View>
 
       {view === 'map' ? (
-        <PlacesMap places={results} center={anchor} />
+        <PlacesMap places={results} center={anchor} you={here.coords} />
       ) : (
         <FlatList
           data={shown}
@@ -206,7 +208,7 @@ export default function Explore() {
             <View style={{ padding: space.xxl, alignItems: 'center' }}>
               <T v="heading">Nothing yet</T>
               <T v="small" style={{ textAlign: 'center', marginTop: space.xs }}>
-                {tailored ? 'No places match your standard and filters. Try fewer filters, or tap Show all.' : 'No verified spots match. Try fewer filters, or tell us a place we should check.'}
+                {tailored ? 'No places match your halal standard here. Try another search, or loosen your standard in Profile.' : 'No spots match. Try another search, or tell us a place we should check.'}
               </T>
             </View>
           }

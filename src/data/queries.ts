@@ -1,4 +1,5 @@
 // Pure helpers shared by the phone app (src/) and the web app (web/). No React Native here.
+import { hereNow } from './here';
 import type { HalalFilter, HalalPrefs, Rating, Restaurant, TrustSource } from './types';
 
 // The demo pins "you" to the middle of campus so distances read sensibly.
@@ -18,7 +19,8 @@ export type Anchor = (typeof ANCHORS)[number];
 
 export const fmtMiles = (mi: number) => (mi < 10 ? `${mi.toFixed(1)} mi` : `${Math.round(mi).toLocaleString('en-US')} mi`);
 
-export function milesFrom(a: { lat: number; lng: number }, b = CAMPUS) {
+/** Miles from `b`: your location once you've shared it, campus until then. */
+export function milesFrom(a: { lat: number; lng: number }, b: { lat: number; lng: number } = hereNow() ?? CAMPUS) {
   const R = 3958.8;
   const toRad = (d: number) => (d * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);

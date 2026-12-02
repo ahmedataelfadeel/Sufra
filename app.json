@@ -37,6 +37,12 @@
         {
           "photosPermission": "Sufra uses your photos so you can add pictures to your ratings."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Sufra uses your location to show halal restaurants near you."
+        }
       ]
     ],
     "scheme": "sufra",
