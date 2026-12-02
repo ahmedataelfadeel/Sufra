@@ -29,7 +29,7 @@ type State = {
   recents?: string[];
 };
 
-const KEY = 'sufra:v5'; // v5: seeded reviews removed
+const KEY = 'sufra:v6'; // v6: Ahmed's two real reviews
 const initial: State = { ratings: seed.ratings, follows: seed.follows, requests: seed.requests, wantToTry: seed.wantToTry, prefs: null, orders: [] };
 
 export * from './queries';

@@ -229,7 +229,10 @@ export const restaurants: Restaurant[] = [
 ];
 
 /**
- * No seeded reviews. Every rating, like and comment in the app is one a real
- * person posted. Ahmed's own photos wait on his Profile until he scores them.
+ * Only real reviews: Ahmed's own, with his own photos and scores.
+ * Nothing else is seeded.
  */
-export const ratings: Rating[] = [];
+export const ratings: Rating[] = [
+  { id: 'rt_ahmed_hiho', userId: 'u_ahmed', restaurantId: 'r_hiho', score: 5, dish: 'HiHo double', photoUri: 'own:hiho-double', visits: 1, withIds: [], createdAt: '2026-12-02T09:03:00.000Z', likes: [], comments: [] },
+  { id: 'rt_ahmed_banadir', userId: 'u_ahmed', restaurantId: 'r_banadir', score: 4.8, dish: 'Mixed plate', photoUri: 'own:banadir-mixed-plate', visits: 1, withIds: [], createdAt: '2026-12-02T09:02:00.000Z', likes: [], comments: [] },
+];
