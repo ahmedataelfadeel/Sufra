@@ -32,13 +32,30 @@ export function PinCard({ place, onClose }: { place: Restaurant; onClose: () => 
   );
 }
 
-/** A map pin: score in a white circle with a rust ring, or a small dot for unrated places. */
+/**
+ * A map marker: the COMMUNITY score in a rounded bubble with a point, rust outline on ivory;
+ * rust fill with white text when selected. Places nobody has rated are a small rust dot.
+ */
 export function Pin({ score, active }: { score?: number; active?: boolean }) {
   if (score == null)
-    return <View style={{ width: active ? 18 : 14, height: active ? 18 : 14, borderRadius: 9, backgroundColor: active ? color.maroon : color.white, borderWidth: 2, borderColor: color.maroon }} />;
+    return <View style={{ width: active ? 18 : 14, height: active ? 18 : 14, borderRadius: 9, backgroundColor: active ? color.maroon : color.paper, borderWidth: 2, borderColor: color.maroon }} />;
+  const bg = active ? color.maroon : color.paper;
   return (
-    <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? color.maroon : color.white, borderWidth: 1.5, borderColor: color.maroon }}>
-      <T style={{ fontFamily: font.bold, fontSize: 12, color: active ? color.white : color.maroon }}>{score.toFixed(1)}</T>
+    <View style={{ alignItems: 'center' }}>
+      <View style={{ minWidth: 40, height: 32, paddingHorizontal: 7, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, borderWidth: 1.5, borderColor: color.maroon, boxShadow: '0 1px 3px rgba(0,0,0,0.18)' } as object}>
+        <T style={{ fontFamily: font.bold, fontSize: 14, color: active ? color.white : color.maroon }}>{score.toFixed(1)}</T>
+      </View>
+      <View style={{ width: 10, height: 10, marginTop: -6, backgroundColor: bg, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: color.maroon, transform: [{ rotate: '45deg' }] }} />
+    </View>
+  );
+}
+
+/** A group of nearby places at this zoom: tap to zoom in. */
+export function ClusterPin({ count }: { count: number }) {
+  const d = count < 10 ? 34 : count < 100 ? 40 : 46;
+  return (
+    <View style={{ width: d, height: d, borderRadius: d / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: color.maroon, borderWidth: 3, borderColor: 'rgba(252,250,246,0.9)' }}>
+      <T style={{ fontFamily: font.bold, fontSize: 13, color: color.white }}>{count}</T>
     </View>
   );
 }

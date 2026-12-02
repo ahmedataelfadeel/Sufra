@@ -3,7 +3,8 @@
 import certifiedData from './certified.json';
 import type { Rating, Restaurant, User } from './types';
 
-export const ME = 'u_omar';
+/** The signed-in demo user: Ahmed. */
+export const ME = 'u_ahmed';
 
 export const users: User[] = [
   { id: 'u_omar', name: 'Omar Haddad', handle: 'omar', school: 'USC', year: "'28", bio: 'Will drive 40 minutes for good shawarma.', tint: '#C9B79C' },
@@ -11,7 +12,7 @@ export const users: User[] = [
   { id: 'u_moussa', name: 'Moussa Ba', handle: 'moussa', school: 'USC', year: "'28", bio: 'Thieboudienne or nothing.', tint: '#9FB0A0' },
   { id: 'u_rahat', name: 'Rahat Khan', handle: 'rahat', school: 'USC', year: "'28", bio: 'Biryani ranker. Strong opinions on raita.', tint: '#C4A9C9' },
   { id: 'u_mohammed', name: 'Mohammed', handle: 'mohammed', school: 'USC', year: "'28", bio: 'Late-night wings, early-morning regret.', tint: '#A9BCD0' },
-  { id: 'u_ahmed', name: 'Ahmed', handle: 'ahmed', school: 'USC', year: "'28", bio: 'Building Sufra. Rating everything.', tint: '#D8C27E' },
+  { id: 'u_ahmed', name: 'Ahmed', handle: 'ahmed', avatarUri: 'own:avatar-ahmed', school: 'USC', year: "'28", bio: 'Building Sufra. Rating everything.', tint: '#D8C27E' },
   { id: 'u_layla', name: 'Layla Mansour', handle: 'laylam', school: 'UCLA', bio: 'Dessert first, always.', tint: '#E0B4B4' },
   { id: 'u_hamza', name: 'Hamza Qureshi', handle: 'hamzaq', school: 'USC', bio: 'Smash burgers and second opinions.', tint: '#B8C49A' },
   { id: 'u_sumaya', name: 'Sumaya Ali', handle: 'sumaya', school: 'Cal State LA', bio: 'Somali food is underrated. Fight me.', tint: '#C7B08E' },
@@ -34,11 +35,11 @@ export const follows: Record<string, string[]> = {
   u_noor: ['u_layla'],
 };
 
-/** Friend requests for you (Omar): Hamza asked to be friends. */
+/** Friend requests for you (Ahmed): Hamza asked to be friends. */
 export const requests = { incoming: ['u_hamza'], outgoing: [] as string[] };
 
 export const wantToTry: Record<string, string[]> = {
-  u_omar: ['r_urbanskillet', 'r_banadir'],
+  u_ahmed: ['r_urbanskillet', 'r_banadir'],
 };
 
 // ── Restaurants ────────────────────────────────────────────────────────────

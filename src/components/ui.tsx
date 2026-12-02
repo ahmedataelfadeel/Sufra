@@ -122,6 +122,15 @@ export function Avatar({ user, size = 36, ring }: { user: User; size?: number; r
     .map((p) => p[0])
     .slice(0, size < 28 ? 1 : 2) // two letters don't fit a small face
     .join('');
+  if (user.avatarUri)
+    return (
+      <Image
+        source={photoSource(user.avatarUri)}
+        accessibilityLabel={`${user.name}'s photo`}
+        style={{ width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 2 : 0, borderColor: color.paper, backgroundColor: color.avatar }}
+        contentFit="cover"
+      />
+    );
   return (
     <View
       style={{

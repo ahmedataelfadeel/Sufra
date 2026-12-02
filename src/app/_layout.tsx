@@ -80,6 +80,11 @@ export default function RootLayout() {
               <Stack.Screen name="order" />
               <Stack.Screen name="friends" />
               <Stack.Screen name="people" />
+              <Stack.Screen name="settings" />
+              <Stack.Screen name="edit-profile" options={{ presentation: "modal" }} />
+              <Stack.Screen name="leaderboard" />
+              <Stack.Screen name="list/[id]" />
+              <Stack.Screen name="new-list" options={{ presentation: "modal" }} />
               <Stack.Screen name="rate" options={{ presentation: "modal" }} />
               <Stack.Screen name="recap" options={{ presentation: "fullScreenModal", animation: "fade" }} />
             </Stack>

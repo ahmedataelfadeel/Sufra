@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import * as seed from './seed';
 import type { OrderRecord } from './recap';
-import type { HalalPrefs, Rating, Restaurant, User } from './types';
+import type { HalalPrefs, PlaceList, Rating, Restaurant, User } from './types';
 
 /**
  * Local-first store. The demo runs entirely on-device from the seed data, and
@@ -14,6 +14,10 @@ import type { HalalPrefs, Rating, Restaurant, User } from './types';
 type State = {
   ratings: Rating[];
   follows: Record<string, string[]>;
+  /** Lists you made, and lists friends shared with you. */
+  lists?: PlaceList[];
+  /** Edits you made to your own profile. */
+  profile?: { name?: string; bio?: string; city?: string };
   /** Your friend requests: people who asked you, and people you asked. */
   requests: { incoming: string[]; outgoing: string[] };
   wantToTry: Record<string, string[]>;
@@ -23,14 +27,14 @@ type State = {
   orders: OrderRecord[];
 };
 
-const KEY = 'sufra:v3';
+const KEY = 'sufra:v4';
 const initial: State = { ratings: seed.ratings, follows: seed.follows, requests: seed.requests, wantToTry: seed.wantToTry, prefs: null, orders: [] };
 
 export * from './queries';
 import { type PlaceStats } from './queries';
 
 type Ctx = State & {
-  me: User;
+  me: User & { city?: string };
   users: User[];
   restaurants: Restaurant[];
   ready: boolean;
@@ -52,6 +56,9 @@ type Ctx = State & {
   removeFriend: (userId: string) => void;
   toggleWant: (restaurantId: string) => void;
   setPrefs: (prefs: HalalPrefs) => void;
+  setProfile: (p: { name?: string; bio?: string; city?: string }) => void;
+  createList: (l: { name: string; description?: string; privacy: 'private' | 'shared'; collaborators: string[] }) => string;
+  toggleInList: (listId: string, restaurantId: string) => void;
   addOrder: (order: OrderRecord) => void;
   reset: () => void;
 };
@@ -108,10 +115,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Ctx = {
     ...state,
     ready,
-    me: userMap.get(seed.ME)!,
+    me: { ...userMap.get(seed.ME)!, ...(state.profile ?? {}) } as User & { city?: string },
     users: seed.users,
     restaurants: seed.restaurants,
-    user: (id) => userMap.get(id)!,
+    user: (id) => (id === seed.ME ? { ...userMap.get(id)!, ...(state.profile ?? {}) } : userMap.get(id)!),
     restaurant: (id) => placeMap.get(id)!,
     isFriend: (id) => myFollows.includes(id),
     friendsOf,
@@ -178,6 +185,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
       }),
     setPrefs: (prefs) => setState((s) => ({ ...s, prefs })),
+    createList: (l) => {
+      const id = `l_${Date.now()}`;
+      // Only friends can be collaborators, and a private list never has any.
+      const collaborators = l.privacy === 'shared' ? l.collaborators.filter((c) => myFollows.includes(c)) : [];
+      setState((s) => ({ ...s, lists: [...(s.lists ?? []), { id, ownerId: seed.ME, name: l.name, description: l.description, privacy: l.privacy, collaborators, placeIds: [], createdAt: new Date().toISOString() }] }));
+      return id;
+    },
+    toggleInList: (listId, restaurantId) =>
+      setState((s) => ({
+        ...s,
+        lists: (s.lists ?? []).map((l) => (l.id !== listId ? l : { ...l, placeIds: l.placeIds.includes(restaurantId) ? l.placeIds.filter((x) => x !== restaurantId) : [...l.placeIds, restaurantId] })),
+      })),
+    setProfile: (p) => setState((s) => ({ ...s, profile: { ...(s.profile ?? {}), ...p } })),
     addOrder: (order) => setState((s) => ({ ...s, orders: [...(s.orders ?? []), order] })),
     reset: () => setState(initial),
   };

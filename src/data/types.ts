@@ -47,6 +47,8 @@ export type Restaurant = {
 };
 
 export type User = {
+  /** Profile photo the person uploaded (an `own:` key or a file uri). No photo: initials. */
+  avatarUri?: string;
   id: string;
   name: string;
   handle: string;
@@ -98,4 +100,17 @@ export type HalalPrefs = {
   trust: TrustSource[];
   /** Also hide places where a fact you care about isn't confirmed yet. */
   strict: boolean;
+};
+
+/** A list someone made. "Want to try" is built in and isn't one of these. */
+export type PlaceList = {
+  id: string;
+  ownerId: string;
+  name: string;
+  description?: string;
+  /** private: only the owner. shared: the owner and the friends in `collaborators`. */
+  privacy: 'private' | 'shared';
+  collaborators: string[];
+  placeIds: string[];
+  createdAt: string;
 };

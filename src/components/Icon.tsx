@@ -8,7 +8,7 @@ import { color } from '../theme';
 export type IconName =
   | 'feed' | 'search' | 'plus' | 'lists' | 'person' | 'heart' | 'heartFill' | 'comment'
   | 'bookmark' | 'bookmarkFill' | 'check' | 'x' | 'pin' | 'chevronRight' | 'chevronLeft'
-  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star' | 'bell' | 'home' | 'menu' | 'trend' | 'navigate' | 'clock' | 'share' | 'sliders' | 'hash' | 'cash' | 'homeFill' | 'more' | 'arrowLeft' | 'arrowRight';
+  | 'map' | 'list' | 'camera' | 'seal' | 'shield' | 'close' | 'send' | 'trophy' | 'star' | 'bell' | 'home' | 'menu' | 'trend' | 'navigate' | 'clock' | 'share' | 'sliders' | 'hash' | 'cash' | 'homeFill' | 'more' | 'arrowLeft' | 'arrowRight' | 'refresh' | 'navigateFill' | 'gear' | 'chevronDown' | 'grid' | 'people' | 'moon' | 'info' | 'personPlus' | 'lock';
 
 type Props = { name: IconName; size?: number; color?: string; strokeWidth?: number };
 
@@ -155,6 +155,37 @@ function render(name: IconName, p: object, c: string) {
       return <Path d="M19.5 12h-15M10.5 6l-6 6 6 6" {...p} />;
     case 'arrowRight':
       return <Path d="M4.5 12h15M13.5 6l6 6-6 6" {...p} />;
+    case 'refresh':
+      return <Path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5v4h-4" {...p} />;
+    case 'navigateFill':
+      return <Path d="M20 4 4 10.5l7 2.5 2.5 7z" {...p} fill={c} />;
+    case 'chevronDown':
+      return <Path d="M6 9.5l6 6 6-6" {...p} />;
+    case 'grid':
+      return <Path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" {...p} />;
+    case 'gear':
+      return (
+        <>
+          <Circle cx={12} cy={12} r={3} {...p} />
+          <Path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" {...p} />
+          <Circle cx={12} cy={12} r={6.6} {...p} />
+        </>
+      );
+    case 'people':
+      return <Path d="M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 19.5c.6-3.3 3.2-5.5 6.5-5.5s5.9 2.2 6.5 5.5M15.5 4.8a3.4 3.4 0 0 1 0 6.4M18 14.4c1.9.8 3.2 2.6 3.5 5.1" {...p} />;
+    case 'lock':
+      return <Path d="M6 10.5h12v10H6zM8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" {...p} />;
+    case 'moon':
+      return <Path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" {...p} />;
+    case 'info':
+      return (
+        <>
+          <Circle cx={12} cy={12} r={9} {...p} />
+          <Path d="M12 11v5.5M12 7.6v.2" {...p} />
+        </>
+      );
+    case 'personPlus':
+      return <Path d="M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3.5 19.5c.6-3.3 3.2-5.5 6.5-5.5 1.6 0 3 .5 4.1 1.4M18.5 13v6M15.5 16h6" {...p} />;
     case 'star':
       return <Path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" {...p} />;
   }

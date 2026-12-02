@@ -5,6 +5,7 @@
 export const OWN_PHOTOS: Record<string, number> = {
   'own:hiho-double': require('../../assets/reviews/hiho-double.jpg'),
   'own:banadir-mixed-plate': require('../../assets/reviews/banadir-mixed-plate.jpg'),
+  'own:avatar-ahmed': require('../../assets/reviews/avatar-ahmed.jpg'),
 };
 
 /** An image source for a photo uri: a bundled own photo, or a remote/local file uri. */

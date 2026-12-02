@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeedCard } from '../../components/FeedCard';
 import { Icon, type IconName } from '../../components/Icon';
 import { DishArt } from '../../components/DishArt';
+import { RecapEntry } from '../../components/RecapEntry';
 import { Photo, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
 import { useStore } from '../../data/store';
@@ -19,7 +20,7 @@ type Sort = 'newest' | 'top';
 const QUICK: { label: string; icon: IconName; lead?: boolean; go: () => void }[] = [
   { label: 'Nearby', icon: 'pin', lead: true, go: () => router.push({ pathname: '/explore', params: { view: 'list' } }) },
   { label: 'Trending', icon: 'trend', go: () => router.push({ pathname: '/friends', params: { scope: 'all' } }) },
-  { label: 'Saved', icon: 'bookmark', go: () => router.push({ pathname: '/lists', params: { tab: 'want' } }) },
+  { label: 'Saved', icon: 'bookmark', go: () => router.push('/list/want') },
   { label: 'Open now', icon: 'clock', go: () => router.push({ pathname: '/explore', params: { view: 'list', open: '1' } }) },
 ];
 
@@ -58,8 +59,8 @@ export default function Feed() {
   const thumbOf = (r: (typeof ratings)[number] | undefined, fallback: string) =>
     r ? { uri: r.photoUri, kind: dishFor(r.dish, restaurant(r.restaurantId).motif), seed: r.id } : { kind: dishFor(fallback), seed: fallback };
   const lists = [
-    { key: 'want', title: 'Want to try', sub: `${want.length} saved`, icon: 'bookmark' as const, thumb: thumbOf(wantPhoto, 'biryani'), go: () => router.push({ pathname: '/lists', params: { tab: 'want' } }) },
-    { key: 'board', title: 'Leaderboard', sub: 'You + friends', icon: 'trophy' as const, thumb: thumbOf(boardPhoto, 'kebab'), go: () => router.push({ pathname: '/lists', params: { tab: 'board' } }) },
+    { key: 'want', title: 'Want to try', sub: `${want.length} saved`, icon: 'bookmark' as const, thumb: thumbOf(wantPhoto, 'biryani'), go: () => router.push('/list/want') },
+    { key: 'board', title: 'Leaderboard', sub: 'You + friends', icon: 'trophy' as const, thumb: thumbOf(boardPhoto, 'kebab'), go: () => router.push('/leaderboard') },
   ];
 
   const top = insets.top + space.sm + 50;
@@ -125,7 +126,7 @@ export default function Feed() {
             </ScrollView>
 
             {/* 4. Monthly recap */}
-            {recap && <RecapEntry />}
+            {recap && <RecapEntry style={{ marginHorizontal: PAD, marginTop: space.lg }} />}
 
             {/* 5. Your lists */}
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, marginTop: space.lg }}>
@@ -224,41 +225,5 @@ function Thumb({ uri, kind, seed, alt }: { uri?: string; kind?: DishKind; seed: 
     <View style={{ width: 56, height: 56, borderRadius: 10, overflow: 'hidden', backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
       {kind ? <DishArt kind={kind} seed={seed} size={74} /> : <Icon name="bookmark" size={18} color={color.faint} />}
     </View>
-  );
-}
-
-/** Shallow rust banner that opens the monthly recap, with this month's top dish cropped on the right. */
-function RecapEntry() {
-  const recap = useMyRecap();
-  const { restaurant } = useStore();
-  if (!recap) return null;
-  const n = recap.cuisines.length;
-  const top = recap.top.rating;
-  const kind = dishFor(top.dish, restaurant(top.restaurantId).motif);
-  return (
-    <Tap
-      onPress={() => router.push('/recap')}
-      accessibilityLabel={`Your ${recap.monthName} table: ${recap.places} spots, ${n} cuisines. Open your recap`}
-      style={{ marginHorizontal: PAD, marginTop: space.lg, height: 88, borderRadius: 12, overflow: 'hidden', backgroundColor: color.maroon, flexDirection: 'row', alignItems: 'center' }}
-    >
-      <View style={{ flex: 1, paddingLeft: 18, paddingRight: 4 }}>
-        <T numberOfLines={1} style={{ fontFamily: font.archivo, fontSize: 24, lineHeight: 28, color: color.mustard }}>{`YOUR ${recap.monthName.toUpperCase()} TABLE`}</T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
-          <T numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 14, color: color.white }}>
-            {recap.places} {recap.places === 1 ? 'spot' : 'spots'}. {n} {n === 1 ? 'cuisine' : 'cuisines'}. Your story.
-          </T>
-          <Icon name="arrowRight" size={17} color={color.white} strokeWidth={1.9} />
-        </View>
-      </View>
-      <View style={{ width: 92, height: 88 }}>
-        {top.photoUri ? (
-          <Photo uri={top.photoUri} width={92} height={88} alt={`${top.dish ?? 'Your top plate'}`} rounded={0} />
-        ) : kind ? (
-          <View style={{ position: 'absolute', left: 6, top: -8, width: 112, height: 112, borderRadius: 56, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.25)' }}>
-            <DishArt kind={kind} seed={top.id} size={96} />
-          </View>
-        ) : null}
-      </View>
-    </Tap>
   );
 }
