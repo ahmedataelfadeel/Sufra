@@ -6,14 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FeedCard } from '../../components/FeedCard';
 import { Icon, type IconName } from '../../components/Icon';
-import { DishArt } from '../../components/DishArt';
+import { PlaceThumb } from '../../components/PlaceSheet';
 import { PendingReviews } from '../../components/PendingReviews';
 import { RecapEntry } from '../../components/RecapEntry';
 import { Photo, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
 import { useStore } from '../../data/store';
 import { useMyRecap } from '../../data/useRecap';
-import { dishFor, type DishKind } from '../../data/dishes';
+import type { Restaurant } from '../../data/types';
 import { color, font, PAD, radius, space } from '../../theme';
 
 type Sort = 'newest' | 'top';
@@ -55,14 +55,9 @@ export default function Feed() {
   const badge = (seen ? 0 : notes.length) + incoming.length;
 
   const want = wantToTry[me.id] ?? [];
-  const photoOf = (ids: string[]) => ratings.find((r) => ids.includes(r.restaurantId) && r.photoUri);
-  const wantPhoto = photoOf(want);
-  const boardPhoto = [...ratings].filter((r) => r.photoUri && (isFriend(r.userId) || r.userId === me.id)).sort((a, b) => b.score - a.score)[0];
-  const thumbOf = (r: (typeof ratings)[number] | undefined, fallback: string) =>
-    r ? { uri: r.photoUri, kind: dishFor(r.dish, restaurant(r.restaurantId).motif), seed: r.id } : { kind: dishFor(fallback), seed: fallback };
   const lists = [
-    { key: 'want', title: 'Want to try', sub: `${want.length} saved`, icon: 'bookmark' as const, thumb: thumbOf(wantPhoto, 'biryani'), go: () => router.push('/list/want') },
-    { key: 'board', title: 'Leaderboard', sub: 'You + friends', icon: 'trophy' as const, thumb: thumbOf(boardPhoto, 'kebab'), go: () => router.push('/leaderboard') },
+    { key: 'want', title: 'Want to try', sub: `${want.length} saved`, icon: 'bookmark' as const, place: want[0] ? restaurant(want[0]) : undefined, go: () => router.push('/list/want') },
+    { key: 'board', title: 'Leaderboard', sub: 'You + friends', icon: 'trophy' as const, place: undefined, go: () => router.push('/leaderboard') },
   ];
 
   const top = insets.top + space.sm + 50;
@@ -139,7 +134,7 @@ export default function Feed() {
             <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: PAD, marginTop: 2 }}>
               {lists.map((l) => (
                 <Tap key={l.key} onPress={l.go} accessibilityLabel={`${l.title}, ${l.sub}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 12, backgroundColor: color.sunken }}>
-                  <Thumb {...l.thumb} alt={l.title} />
+                  <Thumb place={l.place} icon={l.icon} />
                   <View style={{ flex: 1 }}>
                     <Icon name={l.icon} size={16} color={color.ink} strokeWidth={1.7} />
                     <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 15, lineHeight: 20, marginTop: 3, letterSpacing: -0.2 }}>{l.title}</T>
@@ -221,12 +216,12 @@ function Popover({ children, right, top }: { children: ReactNode; right: number;
   );
 }
 
-/** Small square thumbnail: the photo if there is one, otherwise a drawn plate (never passed off as a photo). */
-function Thumb({ uri, kind, seed, alt }: { uri?: string; kind?: DishKind; seed: string; alt: string }) {
-  if (uri) return <Photo uri={uri} width={56} height={56} alt={alt} rounded={10} />;
+/** Small square thumbnail: a real photo of the first place in the list, otherwise the list's icon. */
+function Thumb({ place, icon }: { place?: Restaurant; icon: IconName }) {
+  if (place) return <PlaceThumb place={place} size={56} />;
   return (
-    <View style={{ width: 56, height: 56, borderRadius: 10, overflow: 'hidden', backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
-      {kind ? <DishArt kind={kind} seed={seed} size={74} /> : <Icon name="bookmark" size={18} color={color.faint} />}
+    <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: color.sunken, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={22} color={color.maroon} strokeWidth={1.7} />
     </View>
   );
 }

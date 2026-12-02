@@ -1,23 +1,29 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { dishFor } from '../data/dishes';
 import { fmtMiles, milesFrom, useStore } from '../data/store';
 import type { Restaurant } from '../data/types';
 import { color, font, space } from '../theme';
-import { DishArt } from './DishArt';
 import { Icon } from './Icon';
 import { Photo, T, Tap } from './ui';
 
-/** A place's thumbnail: a real photo someone took there, otherwise a drawn plate on a neutral tile. */
+/** A place's thumbnail: a real photo of the place or a meal there. Never a drawing: with no photo it's a plain tile with the name's initials. */
 export function PlaceThumb({ place, size, rounded = 10 }: { place: Restaurant; size: number; rounded?: number }) {
   const { ratings } = useStore();
+  if (place.cover) return <Photo uri={place.cover.uri} width={size} height={size} alt={`${place.name}, outside`} rounded={rounded} />;
   const shot = ratings.find((r) => r.restaurantId === place.id && r.photoUri);
   if (shot?.photoUri) return <Photo uri={shot.photoUri} width={size} height={size} alt={`${shot.dish ?? 'Food'} at ${place.name}`} rounded={rounded} />;
-  const kind = dishFor(undefined, place.motif);
+  return <InitialsTile name={place.name} size={size} rounded={rounded} />;
+}
+
+const initials = (name: string) =>
+  name.replace(/['’]/g, '').split(/[^A-Za-z0-9]+/).filter((w) => w && !/^(the|and|of|&)$/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+/** No photo yet: the place's initials on the quiet surface. */
+export function InitialsTile({ name, size, rounded = 10 }: { name: string; size: number; rounded?: number }) {
   return (
-    <View accessibilityLabel={`${place.name}, no photo yet`} style={{ width: size, height: size, borderRadius: rounded, overflow: 'hidden', backgroundColor: color.sunken, alignItems: 'center', justifyContent: 'center' }}>
-      {kind ? <DishArt kind={kind} seed={place.id} size={size * 1.25} /> : <Icon name="pin" size={size * 0.3} color={color.faint} />}
+    <View accessibilityLabel={`${name}, no photo yet`} style={{ width: size, height: size, borderRadius: rounded, backgroundColor: color.sunken, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}>
+      <T style={{ fontFamily: font.bold, fontSize: Math.round(size * 0.3), color: color.inkSoft, letterSpacing: 0.5 }}>{initials(name)}</T>
     </View>
   );
 }

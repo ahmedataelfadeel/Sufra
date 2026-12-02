@@ -5,6 +5,7 @@
 export const OWN_PHOTOS: Record<string, number> = {
   'own:hiho-double': require('../../assets/reviews/hiho-double.jpg'),
   'own:banadir-mixed-plate': require('../../assets/reviews/banadir-mixed-plate.jpg'),
+  'own:dogschicks-front': require('../../assets/reviews/dogschicks-front.jpg'),
   'own:avatar-ahmed': require('../../assets/reviews/avatar-ahmed.jpg'),
 };
 

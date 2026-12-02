@@ -65,6 +65,7 @@ const curated: Restaurant[] = [
   {
     id: 'r_dogschicks', name: 'Dogs Chicks', cuisine: 'Hot dogs & chicken', neighborhood: 'Westlake', address: '1551 W 7th St',
     price: 1, lat: 34.0545, lng: -118.2715, motif: 'chicken',
+    cover: { uri: 'own:dogschicks-front', credit: 'Photo by Ahmed' },
     dishes: ['hot dogs', 'popcorn chicken', 'hot chicken', 'fries', 'pastrami'],
     halal: { path: 'listed', verifiedAt: '2026-11', zabiha: null, slaughter: null, servesAlcohol: false, servesPork: false, crossContamination: null,
       note: 'Chicken, sausage and pastrami are halal. Management says the chili sauce is not, so skip it. Open till 2 a.m.',

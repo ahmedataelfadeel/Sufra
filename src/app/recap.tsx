@@ -17,7 +17,6 @@ import { Icon } from '../components/Icon';
 import { Plate3D } from '../components/Plate3D';
 import { Wordmark } from '../components/Wordmark';
 import { Avatar, T, Tap } from '../components/ui';
-import { dishFor } from '../data/dishes';
 import { monthName, type Recap } from '../data/recap';
 import type { Rating, Restaurant } from '../data/types';
 import { useMyRecap } from '../data/useRecap';
@@ -327,7 +326,7 @@ function YourTable(props: {
               size={size}
               uri={s.rating!.photoUri}
               alt={`${s.rating!.dish ?? 'A plate'} from ${name}`}
-              dish={dishFor(s.rating!.dish, place.motif)}
+              dish={undefined}
               seed={s.rating!.id}
               empty={eaten}
               tilt={isLifting ? 0 : 30}
@@ -410,7 +409,7 @@ function TopPlate({ r, w, h, u }: { r: Recap; w: number; h: number; u: number })
         <LabelStrip text="Your #1 plate" bg={C.ink} fg={C.saffron} tilt={3} size={Math.round(w * 0.09)} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2, left: w * 0.06 }}>
-        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} dish={dishFor(r.top.rating.dish, p.motif)} seed={r.top.rating.id} tilt={24} />
+        <Plate3D size={size} uri={r.top.rating.photoUri} alt={`Your #1, from ${p.name}`} dish={undefined} seed={r.top.rating.id} tilt={24} />
       </View>
       <View style={{ position: 'absolute', top: h * 0.2 + size * 0.68, right: w * 0.05 }}>
         <PlaceCard tilt={-5} width={w * 0.64}>
@@ -660,13 +659,13 @@ function Meal({ r, rating, w, h, u }: { r: Recap; rating: Rating; n: number; tot
   const size = w * 0.8;
   const plateTop = h * 0.175;
   const date = new Date(rating.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const hasPlate = !!rating.photoUri || !!dishFor(rating.dish, p.motif);
+  const hasPlate = !!rating.photoUri;
   const cardTop = hasPlate ? plateTop + size * 0.74 : h * 0.24;
   return (
     <View style={{ flex: 1 }}>
       {hasPlate ? (
         <View style={{ position: 'absolute', top: plateTop, left: (w - size) / 2 }}>
-          <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} dish={dishFor(rating.dish, p.motif)} seed={rating.id} />
+          <Plate3D size={size} uri={rating.photoUri} alt={`${rating.dish ?? 'A plate'} from ${p.name}`} dish={undefined} seed={rating.id} />
         </View>
       ) : null}
       <View style={{ position: 'absolute', top: h * 0.085, left: w * 0.045, right: w * 0.045 }}>

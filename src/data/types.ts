@@ -39,6 +39,8 @@ export type Restaurant = {
   price?: 1 | 2 | 3;
   lat: number;
   lng: number;
+  /** A real photo of the place (e.g. its storefront), with who took it. */
+  cover?: { uri: string; credit: string };
   /** Dishes people search for. Searching "birria" should find birria. */
   dishes: string[];
   halal: HalalInfo;

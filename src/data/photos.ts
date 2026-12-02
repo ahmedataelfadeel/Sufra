@@ -66,7 +66,8 @@ export function useGalleryPhotos(place: Restaurant | undefined, friendRatings: R
         kind: 'public',
         photos: publicPhotos.map((p) => ({ uri: p.url, credit: p.author ? `Photo by ${p.author} · ${p.source}` : `Photo via ${p.source}` })),
       };
-    const mine = friendRatings.filter((r) => r.photoUri).map((r) => ({ uri: r.photoUri!, credit: `Photo by ${userName(r.userId)} · Sufra` }));
-    return { loading: publicPhotos === null, kind: mine.length ? 'friends' : 'none', photos: mine };
-  }, [publicPhotos, friendRatings, userName]);
+    const cover = place?.cover ? [{ uri: place.cover.uri, credit: place.cover.credit }] : [];
+    const mine = [...cover, ...friendRatings.filter((r) => r.photoUri).map((r) => ({ uri: r.photoUri!, credit: `Photo by ${userName(r.userId)} · Sufra` }))];
+    return { loading: publicPhotos === null && !mine.length, kind: mine.length ? 'friends' : 'none', photos: mine };
+  }, [publicPhotos, friendRatings, userName, place?.cover]);
 }
