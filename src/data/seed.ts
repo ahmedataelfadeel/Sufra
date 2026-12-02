@@ -114,6 +114,13 @@ const curated: Restaurant[] = [
       source: zabihah('ca670d78-7767-11ef-95ae-6045bdeb9f57', 'banadir-inglewood-ca') },
   },
   {
+    id: 'r_hiho', name: 'HiHo Cheeseburger', cuisine: 'Burgers', neighborhood: 'Santa Monica', address: '1320 2nd St',
+    lat: 34.0156, lng: -118.4970, motif: 'burger',
+    dishes: ['hiho double', 'cheeseburger', 'burger'],
+    halal: { path: 'listed', verifiedAt: '2026-12', zabiha: null, slaughter: null, servesAlcohol: null, servesPork: null, crossContamination: null,
+      source: zabihah('cb9fc396-7767-11ef-95ae-6045bdeb9f57', 'hiho-cheeseburger-santa-monica-ca') },
+  },
+  {
     id: 'r_cedars', name: "Cedar's Halal Meat Market & Grill", cuisine: 'Mexican & Lebanese', neighborhood: 'Bell', address: '4846 Florence Ave',
     price: 1, lat: 33.9745, lng: -118.1830, motif: 'taco',
     dishes: ['birria', 'birria quesadilla', 'carne asada tacos', 'tacos'],

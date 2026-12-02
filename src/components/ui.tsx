@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { photoSource } from '../data/ownPhotos';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState, type ReactNode } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -295,7 +296,7 @@ export function Reveal({ trigger, children, fromScale = 0.92, fade = true, ms = 
 // ── Photo: a user photo, or a plain empty slot with a small camera ─────────
 
 export function Photo({ uri, width, height, alt, rounded = radius.photo }: { uri?: string; width: number | `${number}%`; height: number; alt: string; rounded?: number }) {
-  if (uri) return <Image source={{ uri }} accessibilityLabel={alt} style={{ width, height, borderRadius: rounded, backgroundColor: color.photo }} contentFit="cover" />;
+  if (uri) return <Image source={photoSource(uri)} accessibilityLabel={alt} style={{ width, height, borderRadius: rounded, backgroundColor: color.photo }} contentFit="cover" />;
   return (
     <View accessibilityLabel={`No photo yet: ${alt}`} style={{ width, height, borderRadius: rounded, backgroundColor: color.photo, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="camera" size={20} color={color.faint} />
