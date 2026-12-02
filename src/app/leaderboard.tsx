@@ -100,7 +100,7 @@ export default function Leaderboard() {
           </>
         )}
 
-        <Tap onPress={() => router.push('/people')} accessibilityLabel="Find friends" style={{ height: 48, marginHorizontal: PAD, marginTop: space.xl, borderRadius: 12, borderWidth: 1.5, borderColor: color.maroon, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+        <Tap onPress={() => router.push('/search?tab=people')} accessibilityLabel="Find friends" style={{ height: 48, marginHorizontal: PAD, marginTop: space.xl, borderRadius: 12, borderWidth: 1.5, borderColor: color.maroon, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="personPlus" size={20} color={color.maroon} strokeWidth={1.8} />
           <T style={{ fontFamily: font.semibold, fontSize: 17, color: color.maroon }}>Find friends</T>
         </Tap>

@@ -46,7 +46,7 @@ export default function Settings() {
 
       <View style={{ paddingHorizontal: PAD, marginTop: space.xl }}>
         <T style={{ fontFamily: font.bold, fontSize: 18 }}>Friends</T>
-        <Tap onPress={() => router.push('/people')} style={{ height: 48, justifyContent: 'center' }}>
+        <Tap onPress={() => router.push('/search?tab=people')} style={{ height: 48, justifyContent: 'center' }}>
           <T style={{ fontFamily: font.semibold, fontSize: 15, color: color.maroon }}>Find friends →</T>
         </Tap>
       </View>

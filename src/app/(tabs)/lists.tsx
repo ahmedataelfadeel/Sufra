@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { PageTitle, sectionTitle, WORDMARK } from '../../components/Header';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '../../components/Icon';
 import { Mosaic } from '../../components/Mosaic';
-import { AvatarStack, T, Tap } from '../../components/ui';
+import { PlaceThumb } from '../../components/PlaceSheet';
+import { AvatarStack, priceLabel, Score, T, Tap } from '../../components/ui';
 import { Wordmark } from '../../components/Wordmark';
-import { useStore } from '../../data/store';
+import { fmtMiles, milesFrom, useStore } from '../../data/store';
 import { color, font, space, PAD } from '../../theme';
 
 
@@ -25,75 +26,148 @@ export function useListSummaries() {
   };
 }
 
+type Tab = 'been' | 'want' | 'lists';
+type Sort = 'score' | 'near' | 'recent';
+const SORTS: Record<Sort, string> = { score: 'Your score', near: 'Distance', recent: 'Most recent' };
+
 export default function Lists() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ tab?: string }>();
-  const { user } = useStore();
-  const { mine, shared } = useListSummaries();
-  const [tab, setTab] = useState<'mine' | 'shared'>('mine');
-  // Old links: lists?tab=want / board
+  const { me, ratings, wantToTry, restaurant, user } = useStore();
+  const { mine, shared: sharedLists } = useListSummaries();
+  const [tab, setTab] = useState<Tab>('been');
+  const [sort, setSort] = useState<Sort>('score');
+  const [cuisine, setCuisine] = useState<string | null>(null);
+  const [area, setArea] = useState<string | null>(null);
+  const [panel, setPanel] = useState<'sort' | 'cuisine' | 'area' | null>(null);
+  const [shared, setShared] = useState(false);
+  // Old links: lists?tab=board / want
   useEffect(() => {
     if (params.tab === 'board') router.push('/leaderboard');
-    else if (params.tab === 'want') router.push('/list/want');
+    else if (params.tab === 'want') setTab('want');
   }, [params.tab]);
-  const rows = tab === 'mine' ? mine : shared;
   const create = () => router.push('/new-list');
 
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: color.paper }} contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingBottom: space.xxxl }}>
-      {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: PAD }}>
-        <View style={{ flex: 1 }}>
-          <Wordmark size={WORDMARK} />
-          <PageTitle title="Your lists" sub="Good spots, kept close." style={{ marginTop: space.sm }} />
-        </View>
-        <Tap onPress={create} accessibilityLabel="New list" style={{ width: 44, height: 44, borderRadius: 10, borderWidth: 1.5, borderColor: color.maroon, alignItems: 'center', justifyContent: 'center', marginTop: space.sm }}>
-          <Icon name="plus" size={22} color={color.maroon} strokeWidth={1.9} />
+  // Been: every spot you rated. Want to try: every spot you saved.
+  const been = useMemo(() => ratings.filter((r) => r.userId === me.id), [ratings, me.id]);
+  const base = useMemo(() => {
+    if (tab === 'been') return been.map((r) => ({ place: restaurant(r.restaurantId), score: r.score as number | undefined, at: r.createdAt }));
+    return (wantToTry[me.id] ?? []).map((id, i) => ({ place: restaurant(id), score: undefined, at: String(1e9 - i) }));
+  }, [tab, been, wantToTry, me.id, restaurant]);
+  const cuisines = [...new Set(base.map((x) => x.place.cuisine))].sort();
+  const areas = [...new Set(base.map((x) => x.place.neighborhood))].sort();
+  const rows = base
+    .filter((x) => (!cuisine || x.place.cuisine === cuisine) && (!area || x.place.neighborhood === area))
+    .sort((a, b) => (sort === 'score' && tab === 'been' ? (b.score ?? 0) - (a.score ?? 0) || b.at.localeCompare(a.at) : sort === 'near' ? milesFrom(a.place) - milesFrom(b.place) : b.at.localeCompare(a.at)));
+
+  const Rows = rows.length === 0 ? (
+    <View style={{ margin: PAD, padding: 20, borderRadius: 12, backgroundColor: color.sunken }}>
+      <T style={{ fontFamily: font.bold, fontSize: 18 }}>{base.length ? 'Nothing matches those filters' : tab === 'been' ? 'No spots yet' : 'Nothing saved yet'}</T>
+      <T style={{ fontSize: 15, lineHeight: 21, color: color.inkSoft, marginTop: 4 }}>
+        {base.length ? 'Try clearing a filter.' : tab === 'been' ? 'Rate a place you’ve eaten at and it lands here, ranked by your score.' : 'Tap the bookmark on any spot to save it for later.'}
+      </T>
+      {!base.length && (
+        <Tap onPress={() => (tab === 'been' ? router.push('/rate') : router.push('/explore'))} accessibilityLabel={tab === 'been' ? 'Rate a spot' : 'Explore spots'} style={{ alignSelf: 'flex-start', height: 44, marginTop: space.md, paddingHorizontal: 18, borderRadius: 10, backgroundColor: color.maroon, justifyContent: 'center' }}>
+          <T style={{ fontFamily: font.semibold, fontSize: 16, color: color.white }}>{tab === 'been' ? 'Rate a spot' : 'Explore spots'}</T>
         </Tap>
-      </View>
-
-      {/* Leaderboard entry */}
-      <Tap onPress={() => router.push('/leaderboard')} accessibilityLabel="Friends leaderboard. See who’s been exploring" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: PAD, marginTop: space.lg, minHeight: 80, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 12, backgroundColor: color.maroon }}>
-        <Icon name="trophy" size={34} color={color.mustard} strokeWidth={1.8} />
+      )}
+    </View>
+  ) : (
+    rows.map(({ place: p, score }, i) => (
+      <Tap key={p.id} onPress={() => router.push(`/restaurant/${p.id}`)} accessibilityLabel={`${i + 1}. ${p.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: PAD, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: color.line }}>
+        <PlaceThumb place={p} size={64} />
         <View style={{ flex: 1 }}>
-          <T style={{ fontFamily: font.bold, fontSize: 20, lineHeight: 25, color: color.white }}>Friends leaderboard</T>
-          <T style={{ fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.9)' }}>See who’s been exploring</T>
+          <T numberOfLines={2} style={{ fontFamily: font.bold, fontSize: 18, lineHeight: 23 }}>{tab === 'been' && sort === 'score' ? `${i + 1}. ` : ''}{p.name}</T>
+          <T numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, color: color.ink, marginTop: 2 }}>{[priceLabel(p.price), p.cuisine].filter(Boolean).join(' · ')}</T>
+          <T numberOfLines={1} style={{ fontSize: 14, lineHeight: 19, color: color.inkSoft }}>{p.neighborhood} · {fmtMiles(milesFrom(p))}</T>
         </View>
-        <Icon name="arrowRight" size={22} color={color.white} strokeWidth={1.8} />
+        {score != null ? <Score value={score} size="md" big /> : <CommunityScore id={p.id} />}
       </Tap>
+    ))
+  );
 
-      {/* Tabs */}
-      <View style={{ flexDirection: 'row', marginHorizontal: PAD, marginTop: space.md, borderBottomWidth: 1, borderBottomColor: color.lineStrong }}>
-        {([['mine', 'My lists'], ['shared', 'Shared with me']] as const).map(([k, label]) => {
-          const on = tab === k;
-          return (
-            <Tap key={k} onPress={() => setTab(k)} accessibilityLabel={`${label}${on ? ', selected' : ''}`} style={{ height: 48, paddingHorizontal: 18, marginRight: 18, justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: on ? color.maroon : 'transparent', marginBottom: -1 }}>
-              <T style={{ fontFamily: on ? font.semibold : font.body, fontSize: 17, color: on ? color.maroon : color.ink }}>{label}</T>
-            </Tap>
-          );
-        })}
-      </View>
-
-      {/* Collections */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, marginTop: space.lg }}>
-        <T style={{ flex: 1, ...sectionTitle }}>{tab === 'mine' ? 'Your collections' : 'From your friends'}</T>
-        {tab === 'mine' && (
-          <Tap onPress={create} accessibilityLabel="New list" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Icon name="plus" size={16} color={color.maroon} strokeWidth={2} />
-            <T style={{ fontFamily: font.semibold, fontSize: 17, color: color.maroon }}>New list</T>
+  return (
+    <View style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingBottom: 120 }} stickyHeaderIndices={[1]}>
+        {/* Header */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: PAD }}>
+          <View style={{ flex: 1 }}>
+            <Wordmark size={WORDMARK} />
+            <PageTitle title="Your lists" sub="Good spots, kept close." style={{ marginTop: space.sm }} />
+          </View>
+          <Tap onPress={create} accessibilityLabel="New list" style={{ width: 44, height: 44, borderRadius: 10, borderWidth: 1.5, borderColor: color.maroon, alignItems: 'center', justifyContent: 'center', marginTop: space.sm }}>
+            <Icon name="plus" size={22} color={color.maroon} strokeWidth={1.9} />
           </Tap>
-        )}
-      </View>
+        </View>
 
+        {/* Tabs */}
+        <View style={{ backgroundColor: color.paper }}>
+          <View style={{ flexDirection: 'row', paddingHorizontal: PAD, marginTop: space.md, borderBottomWidth: 1, borderBottomColor: color.lineStrong }}>
+            {([['been', `Been · ${been.length}`], ['want', `Want to try · ${(wantToTry[me.id] ?? []).length}`], ['lists', 'Collections']] as const).map(([k, label]) => {
+              const on = tab === k;
+              return (
+                <Tap key={k} onPress={() => { setTab(k); setCuisine(null); setArea(null); setPanel(null); setSort(k === 'been' ? 'score' : 'recent'); }} accessibilityLabel={`${label}${on ? ', selected' : ''}`} style={{ height: 48, marginRight: 22, justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: on ? color.maroon : 'transparent', marginBottom: -1 }}>
+                  <T style={{ fontFamily: on ? font.bold : font.medium, fontSize: 16, color: on ? color.maroon : color.inkSoft }}>{label}</T>
+                </Tap>
+              );
+            })}
+          </View>
+        </View>
+
+        {tab !== 'lists' ? (
+          <>
+            {/* Filters */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: PAD, gap: space.sm }}>
+              <FilterChip label={cuisine ?? 'Cuisine'} on={!!cuisine} onPress={() => setPanel(panel === 'cuisine' ? null : 'cuisine')} />
+              <FilterChip label={area ?? 'Area'} on={!!area} onPress={() => setPanel(panel === 'area' ? null : 'area')} />
+              {(cuisine || area) && <FilterChip label="Clear" onPress={() => { setCuisine(null); setArea(null); setPanel(null); }} plain />}
+            </ScrollView>
+            {panel && panel !== 'sort' && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingHorizontal: PAD, marginTop: space.sm }}>
+                {(panel === 'cuisine' ? cuisines : areas).map((c) => {
+                  const on = (panel === 'cuisine' ? cuisine : area) === c;
+                  return <FilterChip key={c} label={c} on={on} plain onPress={() => { (panel === 'cuisine' ? setCuisine : setArea)(on ? null : c); setPanel(null); }} />;
+                })}
+                {(panel === 'cuisine' ? cuisines : areas).length === 0 && <T style={{ fontSize: 14, color: color.inkSoft }}>Nothing to filter yet.</T>}
+              </View>
+            )}
+
+            {/* Sort */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, marginTop: space.sm }}>
+              <Tap onPress={() => setPanel(panel === 'sort' ? null : 'sort')} accessibilityLabel={`Sort: ${SORTS[sort]}. Change`} style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="sliders" size={16} color={color.maroon} strokeWidth={1.8} />
+                <T style={{ fontFamily: font.semibold, fontSize: 15, color: color.maroon }}>{SORTS[sort]}</T>
+                <Icon name="chevronDown" size={14} color={color.maroon} strokeWidth={2} />
+              </Tap>
+            </View>
+            {panel === 'sort' && (
+              <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: PAD, marginBottom: space.sm }}>
+                {(Object.keys(SORTS) as Sort[]).filter((k) => tab === 'been' || k !== 'score').map((k) => (
+                  <FilterChip key={k} label={SORTS[k]} on={sort === k} plain onPress={() => { setSort(k); setPanel(null); }} />
+                ))}
+              </View>
+            )}
+            {Rows}
+          </>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: PAD, marginTop: space.md }}>
+              <FilterChip label="Mine" on={!shared} onPress={() => setShared(false)} />
+              <FilterChip label="Shared with me" on={shared} onPress={() => setShared(true)} />
+            </View>
+            {(() => {
+              const rows = shared ? sharedLists : mine.filter((l) => l.id !== 'want');
+              return (
+                <>
       {rows.length === 0 ? (
         <T style={{ paddingHorizontal: PAD, paddingVertical: space.xl, fontSize: 15, lineHeight: 21, color: color.inkSoft }}>
-          {tab === 'shared' ? 'When a friend shares a list with you, it shows up here. Only friends can share lists with you.' : 'Make a list to keep good spots close.'}
+          {shared ? 'When a friend shares a list with you, it shows up here. Only friends can share lists with you.' : 'Make a list to keep good spots close.'}
         </T>
       ) : (
         <View style={{ paddingHorizontal: PAD }}>
           {rows.map((l, i) => {
             const people = l.collaborators.map(user);
-            const meta = [`${l.placeIds.length} ${l.placeIds.length === 1 ? 'spot' : 'spots'}`, l.privacy === 'shared' ? 'Shared' : 'Private', tab === 'shared' ? `by ${user(l.ownerId).name.split(' ')[0]}` : null].filter(Boolean).join(' · ');
+            const meta = [`${l.placeIds.length} ${l.placeIds.length === 1 ? 'spot' : 'spots'}`, l.privacy === 'shared' ? 'Shared' : 'Private', shared ? `by ${user(l.ownerId).name.split(' ')[0]}` : null].filter(Boolean).join(' · ');
             return (
               <Tap key={l.id} onPress={() => router.push(`/list/${l.id}`)} accessibilityLabel={`${l.name}, ${meta}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: color.lineStrong }}>
                 <Mosaic placeIds={l.placeIds} size={118} />
@@ -120,7 +194,7 @@ export default function Lists() {
       )}
 
       {/* Create prompt */}
-      {tab === 'mine' && (
+      {!shared && (
         <Tap onPress={create} accessibilityLabel="Create a list" style={{ flexDirection: 'row', gap: 16, marginHorizontal: PAD, marginTop: space.md, padding: 20, borderRadius: 12, backgroundColor: color.sunken }}>
           <View style={{ width: 40, height: 40, borderRadius: 8, borderWidth: 1.5, borderColor: color.maroon, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="plus" size={20} color={color.maroon} strokeWidth={1.9} />
@@ -132,6 +206,36 @@ export default function Lists() {
           </View>
         </Tap>
       )}
-    </ScrollView>
+                </>
+              );
+            })()}
+          </>
+        )}
+      </ScrollView>
+
+      {tab !== 'lists' && rows.length > 0 && (
+        <Tap onPress={() => router.push({ pathname: '/explore', params: { only: tab, k: String(Date.now()) } })} accessibilityLabel="View these spots on the map" style={{ position: 'absolute', right: PAD, bottom: 18, height: 50, paddingHorizontal: 20, borderRadius: 25, backgroundColor: color.maroon, flexDirection: 'row', alignItems: 'center', gap: 8, boxShadow: '0 4px 14px rgba(0,0,0,0.2)' } as object}>
+          <Icon name="map" size={20} color={color.white} strokeWidth={1.8} />
+          <T style={{ fontFamily: font.semibold, fontSize: 17, color: color.white }}>View map</T>
+        </Tap>
+      )}
+    </View>
   );
+}
+
+function FilterChip({ label, on, onPress, plain }: { label: string; on?: boolean; onPress: () => void; plain?: boolean }) {
+  return (
+    <Tap onPress={onPress} accessibilityLabel={`${label}${on ? ', selected' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 16, borderRadius: 19, borderWidth: 1, borderColor: on ? color.mustard : color.lineStrong, backgroundColor: on ? color.mustard : color.paper }}>
+      <T style={{ fontFamily: font.medium, fontSize: 15 }}>{label}</T>
+      {!plain && <Icon name="chevronDown" size={14} strokeWidth={2} />}
+    </Tap>
+  );
+}
+
+/** For saved spots: the community score, or nothing if no one has rated it. */
+function CommunityScore({ id }: { id: string }) {
+  const { stats } = useStore();
+  const st = stats(id);
+  if (!st.count) return null;
+  return <Score value={Math.round(st.avg * 2) / 2} size="md" />;
 }

@@ -7,6 +7,7 @@ import Svg, { ClipPath, Defs, LinearGradient, Path, Rect, Stop } from 'react-nat
 
 import { HalalPanel, HalalTags, StandardBanner } from '../../components/Halal';
 import { Icon, type IconName } from '../../components/Icon';
+import { PlacesMap } from '../../components/PlacesMap';
 import { SectionHead } from '../../components/SectionHead';
 import { Avatar, Photo, Reveal, Score, T, Tag, Tap } from '../../components/ui';
 import { useGalleryPhotos } from '../../data/photos';
@@ -16,7 +17,7 @@ import { usePrefs } from '../../data/usePrefs';
 import { useAppWidth } from '../../layout';
 import { color, font, PAD, radius, space } from '../../theme';
 
-const HERO_H = 400;
+const HERO_H = 330;
 /** Side padding for the header block, a little wider than the rest, like the reference. */
 const SIDE = 20;
 
@@ -60,56 +61,36 @@ export default function RestaurantScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xxxl }}>
-        {/* Photos, full bleed, with the header laid over them. */}
-        <View style={{ height: heroH, backgroundColor: color.photo }}>
-          {gallery.photos.length > 0 ? (
-            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={32}>
-              {gallery.photos.map((p, i) => (
-                <View key={p.uri + i} style={{ width, height: heroH }}>
-                  <PhotoFill uri={p.uri} width={width} height={heroH} alt={`Photo ${i + 1} of ${place.name}`} />
-                </View>
-              ))}
-            </ScrollView>
-          ) : (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="camera" size={24} color={color.faint} />
-              {!gallery.loading && <T style={{ marginTop: 6, fontSize: 13, color: color.inkSoft }}>No photos yet</T>}
-            </View>
-          )}
-          {/* A soft shade at the top so the header reads on any photo. */}
-          <Svg pointerEvents="none" width={width} height={insets.top + 120} style={{ position: 'absolute', top: 0, left: 0 }}>
+        {/* Where it is: a map with the place pinned, and the name over it. */}
+        <View style={{ height: heroH, backgroundColor: color.sunken }}>
+          <PlacesMap places={[place]} center={place} selectedId={place.id} onSelect={() => {}} onSearchArea={() => {}} bottomInset={120} />
+          <Svg pointerEvents="none" width={width} height={170} style={{ position: 'absolute', bottom: 0, left: 0 }}>
             <Defs>
-              <LinearGradient id="heroShade" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor="#000000" stopOpacity={gallery.photos.length ? 0.5 : 0.12} />
-                <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+              <LinearGradient id="mapFade" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={color.paper} stopOpacity={0} />
+                <Stop offset="0.55" stopColor={color.paper} stopOpacity={0.85} />
+                <Stop offset="1" stopColor={color.paper} stopOpacity={1} />
               </LinearGradient>
             </Defs>
-            <Rect x={0} y={0} width={width} height={insets.top + 120} fill="url(#heroShade)" />
+            <Rect x={0} y={0} width={width} height={170} fill="url(#mapFade)" />
           </Svg>
-          <View style={{ position: 'absolute', top: insets.top + space.sm, left: space.sm, right: space.sm, height: 44, flexDirection: 'row', alignItems: 'center' }}>
-            <HeaderIcon icon="chevronLeft" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-            <T numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: font.semibold, fontSize: 17, color: color.white }}>
-              {place.name}
-            </T>
-            <HeaderIcon icon={saved ? 'heartFill' : 'heart'} label={saved ? 'Saved' : 'Save'} onPress={() => toggleWant(id)} />
-            <HeaderIcon icon="share" label="Share" onPress={share} />
+          <View style={{ position: 'absolute', top: insets.top + space.sm, left: PAD - 6, right: PAD - 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <RoundBtn icon="chevronLeft" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+            <View style={{ flex: 1 }} />
+            <RoundBtn icon={saved ? 'bookmarkFill' : 'bookmark'} label={saved ? 'Saved to want to try' : 'Save to want to try'} onPress={() => toggleWant(id)} />
+            <RoundBtn icon="share" label="Share" onPress={share} />
           </View>
-          {gallery.photos.length > 1 && (
-            <View style={{ position: 'absolute', bottom: space.md, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-              {gallery.photos.slice(0, 8).map((p, i) => (
-                <View key={p.uri + i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color.white, opacity: i === shown ? 1 : 0.5 }} />
-              ))}
-            </View>
-          )}
-          {gallery.photos.length > 0 && gallery.photos[shown].credit ? (
-            <T numberOfLines={1} style={{ position: 'absolute', right: PAD, bottom: space.md, maxWidth: '45%', fontFamily: font.medium, fontSize: 10, color: color.white, opacity: 0.8 }}>
-              {gallery.photos[shown].credit}
-            </T>
-          ) : null}
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: SIDE, right: SIDE, bottom: space.md, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+            <T style={{ flex: 1, fontFamily: font.extrabold, fontSize: 34, lineHeight: 38, letterSpacing: -0.8 }}>{place.name}</T>
+            <Tap onPress={() => router.push({ pathname: '/rate', params: { id } })} accessibilityLabel={mine ? 'Rate again' : 'Rate it'} style={{ height: 42, paddingHorizontal: 18, borderRadius: 21, backgroundColor: mine ? color.sunken : color.maroon, borderWidth: mine ? 1 : 0, borderColor: color.lineStrong, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {mine && <Icon name="check" size={16} color={color.maroon} strokeWidth={2.4} />}
+              <T style={{ fontFamily: font.semibold, fontSize: 16, color: mine ? color.ink : color.white }}>{mine ? 'Rate again' : 'Rate it'}</T>
+            </Tap>
+          </View>
         </View>
 
-        <View style={{ paddingHorizontal: SIDE, paddingTop: space.xl }}>
-          <T style={{ fontFamily: font.extrabold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}>{place.name}</T>
+        <View style={{ paddingHorizontal: SIDE, paddingTop: space.xs }}>
+          <T style={{ fontSize: 15, color: color.inkSoft }}>{place.address}</T>
 
           {/* Stars and review count, from real ratings only. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.sm }}>
@@ -132,6 +113,21 @@ export default function RestaurantScreen() {
             {place.halal.slaughter == null && <Tag>Slaughter method not confirmed</Tag>}
           </View>
         </View>
+
+        {/* Photos: real ones only (the place's own, or friends' from their reviews). */}
+        {gallery.photos.length > 0 && (
+          <>
+            <T style={{ paddingHorizontal: SIDE, marginTop: space.xl, fontFamily: font.bold, fontSize: 22 }}>Photos</T>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.sm }} contentContainerStyle={{ paddingHorizontal: SIDE, gap: 10 }}>
+              {gallery.photos.map((p, i) => (
+                <View key={p.uri + i}>
+                  <Photo uri={p.uri} width={230} height={230} alt={`Photo ${i + 1} of ${place.name}`} rounded={12} />
+                  <T numberOfLines={1} style={{ width: 230, fontSize: 12, color: color.inkSoft, marginTop: 4 }}>{p.credit}</T>
+                </View>
+              ))}
+            </ScrollView>
+          </>
+        )}
 
         {/* Tabs, underlined in rust. */}
         <View style={{ flexDirection: 'row', gap: space.xxl, paddingHorizontal: SIDE, marginTop: space.xl, borderBottomWidth: 1, borderBottomColor: color.line }}>
@@ -276,6 +272,14 @@ function Pill({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Tap haptic onPress={onPress} accessibilityLabel={label} style={{ height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: color.sunken, alignItems: 'center', justifyContent: 'center' }}>
       <T style={{ fontFamily: font.medium, fontSize: 15, color: color.ink }}>{label}</T>
+    </Tap>
+  );
+}
+
+function RoundBtn({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.15)' } as object}>
+      <Icon name={icon} size={21} color={color.ink} strokeWidth={1.8} />
     </Tap>
   );
 }

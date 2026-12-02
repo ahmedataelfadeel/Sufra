@@ -25,6 +25,12 @@ type State = {
   prefs: HalalPrefs | null;
   /** Demo orders placed in Sufra (used for money spent in the recap). */
   orders: OrderRecord[];
+  /** Places you opened from search, newest first. */
+  recents?: string[];
+  /** People you dismissed from "Suggested for you". */
+  hiddenSuggestions?: string[];
+  /** Your goal for spots tried this year. */
+  goal?: { year: number; target: number };
 };
 
 const KEY = 'sufra:v5'; // v5: seeded reviews removed
@@ -60,6 +66,10 @@ type Ctx = State & {
   createList: (l: { name: string; description?: string; privacy: 'private' | 'shared'; collaborators: string[] }) => string;
   toggleInList: (listId: string, restaurantId: string) => void;
   addOrder: (order: OrderRecord) => void;
+  addRecent: (restaurantId: string) => void;
+  removeRecent: (restaurantId: string) => void;
+  hideSuggestion: (userId: string) => void;
+  setGoal: (target: number) => void;
   reset: () => void;
 };
 
@@ -199,6 +209,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       })),
     setProfile: (p) => setState((s) => ({ ...s, profile: { ...(s.profile ?? {}), ...p } })),
     addOrder: (order) => setState((s) => ({ ...s, orders: [...(s.orders ?? []), order] })),
+    addRecent: (id) => setState((s) => ({ ...s, recents: [id, ...(s.recents ?? []).filter((x) => x !== id)].slice(0, 8) })),
+    removeRecent: (id) => setState((s) => ({ ...s, recents: (s.recents ?? []).filter((x) => x !== id) })),
+    hideSuggestion: (id) => setState((s) => ({ ...s, hiddenSuggestions: [...(s.hiddenSuggestions ?? []), id] })),
+    setGoal: (target) => setState((s) => ({ ...s, goal: { year: new Date().getFullYear(), target } })),
     reset: () => setState(initial),
   };
 

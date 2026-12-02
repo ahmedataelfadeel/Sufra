@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FlatList, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PageTitle, Segment, WORDMARK } from '../../components/Header';
@@ -21,19 +21,25 @@ const PAGE = 40;
 export default function Explore() {
   const insets = useSafeAreaInsets();
   const { restaurants, stats, me, wantToTry, toggleWant } = useStore();
-  const params = useLocalSearchParams<{ focus?: string; view?: 'list' | 'map'; open?: string }>();
+  const params = useLocalSearchParams<{ focus?: string; view?: 'list' | 'map'; open?: string; only?: string; k?: string }>();
+  const { height: screenH } = useWindowDimensions();
+  const { ratings } = useStore();
+  const [only, setOnly] = useState<string | null>(null);
+  useEffect(() => setOnly(params.only === 'been' || params.only === 'want' ? params.only : null), [params.only, params.k]);
+  const [price, setPrice] = useState<1 | 2 | 3 | null>(null);
   const input = useRef<{ focus: () => void } | null>(null);
   useEffect(() => {
     if (params.focus) setTimeout(() => input.current?.focus(), 50);
   }, [params.focus]);
   const [q, setQ] = useState('');
-  const [view, setView] = useState<'list' | 'map'>(params.view ?? 'map');
+  // The sheet over the map: half height to browse, full height to read the list.
+  const [expanded, setExpanded] = useState(params.view === 'list');
   useEffect(() => {
-    if (params.view) setView(params.view);
+    if (params.view) setExpanded(params.view === 'list');
   }, [params.view, params.focus]);
   const [sort, setSort] = useState<Sort>('near');
   const [cuisine, setCuisine] = useState<string | null>(null);
-  const [panel, setPanel] = useState<'sort' | 'cuisine' | 'area' | null>(null);
+  const [panel, setPanel] = useState<'sort' | 'cuisine' | 'area' | 'price' | null>(null);
   const [hoursNote, setHoursNote] = useState(params.open === '1');
   const [limit, setLimit] = useState(PAGE);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -51,26 +57,29 @@ export default function Explore() {
   const toggle = (p: NonNullable<typeof panel>) => setPanel((x) => (x === p ? null : p));
 
   // Your halal standard (set in Profile) always applies.
-  const base = useMemo(() => restaurants.filter((r) => !answered || visible(r)), [restaurants, answered, visible]);
+  const onlyIds = useMemo(() => (only === 'been' ? new Set(ratings.filter((r) => r.userId === me.id).map((r) => r.restaurantId)) : only === 'want' ? new Set(wantToTry[me.id] ?? []) : null), [only, ratings, wantToTry, me.id]);
+  const base = useMemo(() => restaurants.filter((r) => (!answered || visible(r)) && (!onlyIds || onlyIds.has(r.id))), [restaurants, answered, visible, onlyIds]);
   const cuisines = useMemo(() => [...new Set(base.map((r) => r.cuisine))].sort(), [base]);
   const results = useMemo(() => {
-    const list = base.filter((r) => matchesQuery(r, q) && (!cuisine || r.cuisine === cuisine));
+    const list = base.filter((r) => matchesQuery(r, q) && (!cuisine || r.cuisine === cuisine) && (!price || r.price === price));
     return list
       .map((r) => ({ r, d: milesFrom(r, area), s: stats(r.id) }))
       .sort((a, b) => (sort === 'top' ? (b.s.count ? b.s.avg : -1) - (a.s.count ? a.s.avg : -1) || a.d - b.d : a.d - b.d))
       .map((x) => ({ ...x.r, _miles: x.d }));
-  }, [base, q, cuisine, sort, stats, area]);
+  }, [base, q, cuisine, price, sort, stats, area]);
   useEffect(() => setLimit(PAGE), [q, sort, cuisine, area.lat, area.lng]);
   // The map opens with the closest place selected, like the sheet in the design.
   useEffect(() => {
-    if (view === 'map' && (!selectedId || !results.some((r) => r.id === selectedId))) setSelectedId(results[0]?.id ?? null);
-  }, [view, results]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!expanded && (!selectedId || !results.some((r) => r.id === selectedId))) setSelectedId(results[0]?.id ?? null);
+  }, [expanded, results]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = selectedId ? results.find((r) => r.id === selectedId) : undefined;
   const shown = results.slice(0, limit);
-  const filtered = !!q || !!cuisine;
+  const filtered = !!q || !!cuisine || !!price || !!only;
   const clear = () => {
     setQ('');
     setCuisine(null);
+    setPrice(null);
+    setOnly(null);
   };
 
   const goNearby = () => {
@@ -98,161 +107,132 @@ export default function Explore() {
     </View>
   );
 
+  const sheetH = expanded ? Math.round(screenH * 0.78) : Math.round(screenH * 0.42);
+  const chips: [string, boolean, () => void][] = [
+    [cuisine ?? 'Cuisine', !!cuisine, () => toggle('cuisine')],
+    [area.label, chosen != null, () => toggle('area')],
+    [price ? '$'.repeat(price) : 'Price', !!price, () => toggle('price')],
+  ];
+  const options: { label: string; on: boolean; go: () => void }[] =
+    panel === 'sort' ? ([['near', 'Nearest first'], ['top', 'Top rated by the community']] as const).map(([k, label]) => ({ label, on: sort === k, go: () => { setSort(k); setPanel(null); } }))
+    : panel === 'cuisine' ? [{ label: 'All cuisines', on: !cuisine, go: () => { setCuisine(null); setPanel(null); } }, ...cuisines.map((c) => ({ label: c, on: cuisine === c, go: () => { setCuisine(c); setPanel(null); } }))]
+    : panel === 'price' ? [{ label: 'Any price', on: !price, go: () => { setPrice(null); setPanel(null); } }, ...([1, 2, 3] as const).map((n) => ({ label: '$'.repeat(n), on: price === n, go: () => { setPrice(n); setPanel(null); } }))]
+    : panel === 'area' ? [{ label: here.status === 'granted' ? 'Near you' : here.status === 'denied' ? 'Near you (location is off)' : 'Near you (uses your location)', on: nearby, go: goNearby }, ...ANCHORS.map((a) => ({ label: a.key === 'usc' ? 'Los Angeles (USC)' : a.label, on: area.key === a.key, go: () => { setChosen({ ...a, label: a.key === 'usc' ? 'Los Angeles' : a.label }); setPanel(null); } }))]
+    : [];
+
   return (
-    <View style={{ flex: 1, backgroundColor: color.paper, paddingTop: insets.top + space.sm }}>
-      {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: PAD }}>
-        <View style={{ flex: 1 }}>
-          <Wordmark size={WORDMARK} />
-          <PageTitle title="Explore" style={{ marginTop: space.sm }} />
-        </View>
-        <Tap onPress={() => router.push('/me')} accessibilityLabel="Your profile" style={{ marginBottom: 4 }}>
-          <Avatar user={me} size={46} />
-        </Tap>
+    <View style={{ flex: 1, backgroundColor: color.paper }}>
+      {/* The map fills the screen */}
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+        <PlacesMap
+          places={results}
+          center={area}
+          you={here.coords}
+          selectedId={selectedId}
+          onSelect={(id) => { setSelectedId(id); setExpanded(false); }}
+          onSearchArea={(c) => setChosen(you && c.lat === you.lat && c.lng === you.lng ? null : { key: `area-${c.lat.toFixed(3)},${c.lng.toFixed(3)}`, label: 'This map area', ...c })}
+          bottomInset={sheetH}
+        />
       </View>
 
-      {/* Search */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', height: 44, marginHorizontal: PAD, marginTop: space.md, borderRadius: 10, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.sunken, overflow: 'hidden' }}>
-        <View style={{ paddingLeft: 14, paddingRight: 8 }}>
-          <Icon name="search" size={19} color={color.ink} strokeWidth={1.7} />
+      {/* Floating title */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: PAD, right: PAD, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: color.paper, boxShadow: '0 2px 10px rgba(0,0,0,0.15)' } as object}>
+          <Wordmark size={18} />
+          <T style={{ fontFamily: font.bold, fontSize: 16 }}>Explore</T>
         </View>
-        <TextInput
-          ref={input as never}
-          value={q}
-          onChangeText={setQ}
-          placeholder="Search a spot or dish"
-          placeholderTextColor={color.inkSoft}
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          accessibilityLabel="Search a spot or dish"
-          style={{ flex: 1, fontFamily: font.body, fontSize: 16, color: color.ink, height: 44, outlineWidth: 0 }}
-        />
-        {q.length > 0 && (
-          <Tap onPress={() => setQ('')} accessibilityLabel="Clear search" style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="close" size={16} color={color.inkSoft} />
+        <View style={{ flex: 1 }} />
+        {only && (
+          <Tap onPress={() => setOnly(null)} accessibilityLabel="Show all spots" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: color.mustard }}>
+            <T style={{ fontFamily: font.semibold, fontSize: 15 }}>{only === 'been' ? 'Your Been list' : 'Want to try'}</T>
+            <Icon name="close" size={14} strokeWidth={2} />
           </Tap>
         )}
-        <Tap onPress={() => toggle('sort')} accessibilityLabel={`Sort: ${sort === 'near' ? 'nearest' : 'top rated'}`} style={{ width: 54, height: 44, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: color.lineStrong, backgroundColor: color.paper }}>
-          <Icon name="sliders" size={19} color={color.ink} strokeWidth={1.7} />
-        </Tap>
       </View>
 
-      {/* Chips */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: PAD, gap: 10 }}>
-        <Chip label={here.status === 'asking' ? 'Locating…' : 'Nearby'} on={nearby} onPress={goNearby} />
-        <Chip label={cuisine ?? 'Cuisine'} on={!!cuisine} chevron onPress={() => toggle('cuisine')} />
-        <Chip label="Open now" on={false} onPress={() => setHoursNote((v) => !v)} />
-      </ScrollView>
-
-      {hoursNote && (
-        <View style={{ flexDirection: 'row', gap: space.sm, marginHorizontal: PAD, marginTop: space.sm, padding: space.md, borderRadius: 10, backgroundColor: color.sunken }}>
-          <Icon name="clock" size={16} color={color.inkSoft} />
-          <T style={{ flex: 1, fontSize: 13, lineHeight: 18, color: color.inkSoft }}>Opening hours aren’t in Sufra yet, so we can’t filter by what’s open. We won’t guess.</T>
-          <Tap onPress={() => setHoursNote(false)} accessibilityLabel="Dismiss">
-            <Icon name="close" size={14} color={color.inkSoft} />
-          </Tap>
-        </View>
-      )}
-      {here.status === 'denied' && nearby === false && chosen == null && (
-        <T style={{ marginHorizontal: PAD, marginTop: space.sm, fontSize: 13, lineHeight: 18, color: color.inkSoft }}>Location is off. Pick a city below, or turn location on in Settings.</T>
-      )}
-
-      {/* Area + Map/List */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, marginTop: space.md, marginBottom: space.sm }}>
-        <Tap onPress={() => toggle('area')} accessibilityLabel={`Searching ${area.label}. Change area`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 40 }}>
-          <Icon name="navigateFill" size={16} color={color.ink} />
-          <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 17 }}>{area.label}</T>
-          <Icon name="chevronDown" size={15} color={color.inkSoft} strokeWidth={2} />
+      {/* The sheet */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: sheetH, backgroundColor: color.paper, borderTopLeftRadius: 18, borderTopRightRadius: 18, boxShadow: '0 -4px 18px rgba(0,0,0,0.12)' } as object}>
+        <Tap onPress={() => setExpanded((e) => !e)} accessibilityLabel={expanded ? 'Show more map' : 'Show the full list'} style={{ height: 26, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: color.lineStrong }} />
         </Tap>
-        <Segment options={[['map', 'Map'], ['list', 'List']] as const} value={view} onChange={setView} />
-      </View>
-
-      {view === 'map' ? (
-        <View style={{ flex: 1 }}>
-          <PlacesMap
-            places={results}
-            center={area}
-            you={here.coords}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onSearchArea={(c) => setChosen(you && c.lat === you.lat && c.lng === you.lng ? null : { key: `area-${c.lat.toFixed(3)},${c.lng.toFixed(3)}`, label: 'This map area', ...c })}
-            bottomInset={selected ? 196 : 0}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, marginHorizontal: PAD, paddingHorizontal: 14, borderRadius: 24, backgroundColor: color.sunken }}>
+          <Icon name="search" size={20} strokeWidth={1.7} />
+          <TextInput
+            ref={input as never}
+            value={q}
+            onChangeText={setQ}
+            onFocus={() => setExpanded(true)}
+            placeholder="What are you craving?"
+            placeholderTextColor={color.inkSoft}
+            style={{ flex: 1, height: 48, fontFamily: font.body, fontSize: 17, color: color.ink, outlineWidth: 0 } as object}
+            accessibilityLabel="Search a spot or dish"
           />
-          {selected && (
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-              <PlaceSheet place={selected} from={area} />
-            </View>
+          {!!q && (
+            <Tap onPress={() => setQ('')} accessibilityLabel="Clear search" style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="close" size={16} color={color.inkSoft} strokeWidth={2} />
+            </Tap>
           )}
-          {results.length === 0 && <View style={{ position: 'absolute', left: PAD, right: PAD, bottom: PAD, borderRadius: 12, backgroundColor: color.paper }}>{empty}</View>}
         </View>
-      ) : (
-        <FlatList
-          data={shown}
-          keyExtractor={(r) => r.id}
-          onEndReached={() => limit < results.length && setLimit((l) => l + PAGE)}
-          onEndReachedThreshold={0.6}
-          initialNumToRender={12}
-          windowSize={7}
-          keyboardShouldPersistTaps="handled"
-          style={{ borderTopWidth: 1, borderTopColor: color.lineStrong }}
-          ItemSeparatorComponent={() => <View style={{ height: 1, marginLeft: PAD + 72 + 14, backgroundColor: color.lineStrong }} />}
-          renderItem={({ item }) => {
-            const dish = matchedDish(item, q);
-            const saved = (wantToTry[me.id] ?? []).includes(item.id);
-            return (
-              <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: PAD, paddingRight: PAD - 10, paddingVertical: 12, gap: 14 }}>
-                <Tap onPress={() => router.push(`/restaurant/${item.id}`)} accessibilityLabel={`Open ${item.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                  <PlaceThumb place={item} size={72} />
-                  <View style={{ flex: 1 }}>
-                    <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 17, lineHeight: 22 }}>{item.name}</T>
-                    <T numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, color: color.inkSoft }}>
-                      {[dish && `${dish[0].toUpperCase()}${dish.slice(1)}`, item.cuisine, fmtMiles(item._miles)].filter(Boolean).join(' · ')}
-                    </T>
-                    <CommunityLine place={item} />
-                  </View>
-                </Tap>
-                <Tap haptic onPress={() => toggleWant(item.id)} accessibilityLabel={saved ? `Saved ${item.name}. Tap to remove` : `Save ${item.name} to want to try`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={21} color={saved ? color.maroon : color.ink} strokeWidth={1.6} />
-                </Tap>
-              </View>
-            );
-          }}
-          ListEmptyComponent={empty}
-          ListFooterComponent={
-            results.length > shown.length ? (
-              <T style={{ fontSize: 13, color: color.inkSoft, textAlign: 'center', padding: space.lg }}>Showing {shown.length} of {results.length}. Keep scrolling for more.</T>
-            ) : results.length > 0 ? (
-              <T style={{ fontSize: 13, color: color.inkSoft, textAlign: 'center', padding: space.lg }}>Every spot here fits the halal standard in your profile.</T>
-            ) : undefined
-          }
-          contentContainerStyle={{ paddingBottom: space.xxxl }}
-        />
-      )}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.md }} contentContainerStyle={{ paddingHorizontal: PAD, gap: space.sm }}>
+          <Tap onPress={() => toggle('sort')} accessibilityLabel={`Sort: ${sort === 'top' ? 'top rated' : 'nearest'}`} style={{ width: 44, height: 38, borderRadius: 19, borderWidth: 1, borderColor: panel === 'sort' ? color.mustard : color.lineStrong, backgroundColor: panel === 'sort' ? color.mustard : color.paper, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="sliders" size={17} strokeWidth={1.8} />
+          </Tap>
+          {chips.map(([label, on, go]) => <Chip key={label} label={label} on={on} chevron onPress={go} />)}
+        </ScrollView>
+        {options.length > 0 && (
+          <View style={{ maxHeight: 200, marginHorizontal: PAD, marginTop: space.sm, borderRadius: 10, borderWidth: 1, borderColor: color.lineStrong, overflow: 'hidden' }}>
+            <ScrollView>{options.map((o) => <Option key={o.label} label={o.label} on={o.on} onPress={o.go} />)}</ScrollView>
+          </View>
+        )}
 
-      {panel === 'sort' && (
-        <Popover top={insets.top + 150} right={PAD}>
-          {([['near', 'Nearest first'], ['top', 'Top rated by the community']] as const).map(([k, label]) => (
-            <Option key={k} label={label} on={sort === k} onPress={() => { setSort(k); setPanel(null); }} />
-          ))}
-        </Popover>
-      )}
-      {panel === 'cuisine' && (
-        <Popover top={insets.top + 200} left={PAD} maxHeight={340}>
-          <Option label="All cuisines" on={!cuisine} onPress={() => { setCuisine(null); setPanel(null); }} />
-          {cuisines.map((c) => (
-            <Option key={c} label={c} on={cuisine === c} onPress={() => { setCuisine(c); setPanel(null); }} />
-          ))}
-        </Popover>
-      )}
-      {panel === 'area' && (
-        <Popover top={insets.top + 252} left={PAD}>
-          <Option label={here.status === 'granted' ? 'Near you' : here.status === 'denied' ? 'Near you (location is off)' : 'Near you (uses your location)'} on={nearby} onPress={goNearby} />
-          {ANCHORS.map((a) => (
-            <Option key={a.key} label={a.key === 'usc' ? 'Los Angeles (USC)' : a.label} on={area.key === a.key} onPress={() => { setChosen({ ...a, label: a.key === 'usc' ? 'Los Angeles' : a.label }); setPanel(null); }} />
-          ))}
-        </Popover>
-      )}
+        {!expanded && selected ? (
+          <View style={{ flex: 1, marginTop: space.sm }}>
+            <PlaceSheet place={selected} from={area} bare />
+          </View>
+        ) : (
+          <FlatList
+            data={shown}
+            keyExtractor={(r) => r.id}
+            onEndReached={() => limit < results.length && setLimit((l) => l + PAGE)}
+            onEndReachedThreshold={0.6}
+            initialNumToRender={10}
+            windowSize={7}
+            keyboardShouldPersistTaps="handled"
+            style={{ marginTop: space.sm }}
+            ItemSeparatorComponent={() => <View style={{ height: 1, marginLeft: PAD + 64 + 14, backgroundColor: color.line }} />}
+            renderItem={({ item }) => {
+              const dish = matchedDish(item, q);
+              const saved = (wantToTry[me.id] ?? []).includes(item.id);
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: PAD, paddingRight: PAD - 10, paddingVertical: 10, gap: 14 }}>
+                  <Tap onPress={() => router.push(`/restaurant/${item.id}`)} accessibilityLabel={`Open ${item.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                    <PlaceThumb place={item} size={64} />
+                    <View style={{ flex: 1 }}>
+                      <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 17, lineHeight: 22 }}>{item.name}</T>
+                      <T numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, color: color.inkSoft }}>
+                        {[dish && `${dish[0].toUpperCase()}${dish.slice(1)}`, item.cuisine, fmtMiles(item._miles)].filter(Boolean).join(' · ')}
+                      </T>
+                      <CommunityLine place={item} />
+                    </View>
+                  </Tap>
+                  <Tap haptic onPress={() => toggleWant(item.id)} accessibilityLabel={saved ? `Saved ${item.name}. Tap to remove` : `Save ${item.name} to want to try`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={saved ? 'bookmarkFill' : 'bookmark'} size={21} color={saved ? color.maroon : color.ink} strokeWidth={1.6} />
+                  </Tap>
+                </View>
+              );
+            }}
+            ListEmptyComponent={empty}
+            ListFooterComponent={
+              results.length > shown.length ? (
+                <T style={{ fontSize: 13, color: color.inkSoft, textAlign: 'center', padding: space.lg }}>Showing {shown.length} of {results.length}. Keep scrolling for more.</T>
+              ) : results.length > 0 ? (
+                <T style={{ fontSize: 13, color: color.inkSoft, textAlign: 'center', padding: space.lg }}>Every spot here fits the halal standard in your profile.</T>
+              ) : undefined
+            }
+            contentContainerStyle={{ paddingBottom: space.xxxl }}
+          />
+        )}
+      </View>
     </View>
   );
 }

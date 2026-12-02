@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { rankOf, timeAgo, useStore } from '../data/store';
 import type { Rating } from '../data/types';
@@ -26,7 +27,6 @@ export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
   const openPost = () => router.push(`/post/${rating.id}`);
   const openPlace = () => router.push(`/restaurant/${place.id}`);
   const ago = timeAgo(rating.createdAt);
-  const photoW = Math.min(width, APP_MAX_WIDTH) - PAD * 2;
   const name = isMe ? 'You' : u.name.split(' ')[0];
 
   return (
@@ -53,9 +53,7 @@ export function FeedCard({ rating }: { rating: Rating; showArt?: boolean }) {
       </View>
 
       {rating.photoUri ? (
-        <Tap onPress={openPost} accessibilityLabel={`Open ${name}'s review of ${place.name}`} style={{ marginTop: space.md }}>
-          <Photo uri={rating.photoUri} width={photoW} height={Math.round(photoW * 0.4)} alt={`${rating.dish ?? 'Food'} at ${place.name}`} rounded={12} />
-        </Tap>
+        <DoubleTapPhoto uri={rating.photoUri} size={Math.min(width, APP_MAX_WIDTH)} alt={`${rating.dish ?? 'Food'} at ${place.name}`} onDouble={() => !liked && toggleLike(rating.id)} />
       ) : null}
 
       <Tap onPress={openPost} accessibilityLabel={`Open ${name}'s review of ${place.name}`} style={{ marginTop: space.md, paddingHorizontal: rating.photoUri ? 2 : 0 }}>
@@ -92,6 +90,45 @@ function Meta({ icon, text }: { icon: 'pin' | 'hash'; text: string }) {
       <T numberOfLines={1} style={{ flex: 1, fontSize: 13, lineHeight: 18, color: color.inkSoft }}>
         {text}
       </T>
+    </View>
+  );
+}
+
+/** Full-width square photo. Double-tap to like, with a heart that pops and fades. */
+function DoubleTapPhoto({ uri, size, alt, onDouble }: { uri: string; size: number; alt: string; onDouble: () => void }) {
+  const last = useRef(0);
+  const [burst, setBurst] = useState(0);
+  return (
+    <Pressable
+      accessibilityLabel={`${alt}. Double-tap to like`}
+      onPress={() => {
+        const now = Date.now();
+        if (now - last.current < 300) {
+          onDouble();
+          setBurst((b) => b + 1);
+          last.current = 0;
+        } else last.current = now;
+      }}
+      style={{ marginTop: space.md, marginHorizontal: -PAD }}
+    >
+      <Photo uri={uri} width={size} height={size} alt={alt} rounded={0} />
+      {burst > 0 && <Burst key={burst} />}
+    </Pressable>
+  );
+}
+
+function Burst() {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(false), 700);
+    return () => clearTimeout(t);
+  }, []);
+  if (!on) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+      <Reveal trigger={1} fromScale={0.4} ms={duration.select}>
+        <Icon name="heartFill" size={96} color={color.white} strokeWidth={0} />
+      </Reveal>
     </View>
   );
 }

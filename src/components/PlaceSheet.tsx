@@ -47,12 +47,12 @@ export function CommunityLine({ place }: { place: Restaurant }) {
 }
 
 /** The bottom sheet for the selected map marker. */
-export function PlaceSheet({ place, from }: { place: Restaurant; from: { lat: number; lng: number } }) {
+export function PlaceSheet({ place, from, bare }: { place: Restaurant; from: { lat: number; lng: number }; bare?: boolean }) {
   const { wantToTry, me, toggleWant } = useStore();
   const saved = (wantToTry[me.id] ?? []).includes(place.id);
   return (
-    <View style={{ backgroundColor: color.paper, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, boxShadow: '0 -2px 12px rgba(0,0,0,0.08)' } as object}>
-      <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: color.lineStrong, marginBottom: 12 }} />
+    <View style={bare ? { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14 } : ({ backgroundColor: color.paper, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, boxShadow: '0 -2px 12px rgba(0,0,0,0.08)' } as object)}>
+      {!bare && <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: color.lineStrong, marginBottom: 12 }} />}
       <Tap onPress={() => router.push(`/restaurant/${place.id}`)} accessibilityLabel={`Open ${place.name}`} style={{ flexDirection: 'row', gap: 14 }}>
         <PlaceThumb place={place} size={92} />
         <View style={{ flex: 1, justifyContent: 'center' }}>

@@ -1,17 +1,19 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Modal, ScrollView, View } from 'react-native';
+import { Modal, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useListSummaries } from '../app/(tabs)/lists';
+import { standings } from '../data/leaderboard';
 import { photoSource } from '../data/ownPhotos';
 import { useStore } from '../data/store';
 import type { Rating } from '../data/types';
 import { useAppWidth } from '../layout';
 import { color, font, space, PAD } from '../theme';
 import { FeedCard } from './FeedCard';
-import { BackBar, PageTitle, sectionTitle, WORDMARK } from './Header';
-import { Wordmark } from './Wordmark';
+import { BackBar, sectionTitle } from './Header';
+import { type IconName } from './Icon';
 import { Icon } from './Icon';
 import { PlaceThumb } from './PlaceSheet';
 import { PendingReviews } from './PendingReviews';
@@ -40,7 +42,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
   const cuisines = new Set(theirs.map((r) => restaurant(r.restaurantId).cuisine)).size;
   const reviews = theirs.filter((r) => r.review).length;
 
-  const [tab, setTab] = useState<Tab>('ranked');
+  const [tab, setTab] = useState<Tab>('photos');
   const [cuisine, setCuisine] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [all, setAll] = useState(false);
@@ -48,45 +50,72 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
   const cuisineList = [...new Set(ranked.map((r) => restaurant(r.restaurantId).cuisine))].sort();
   const rankedShown = ranked.filter((r) => !cuisine || restaurant(r.restaurantId).cuisine === cuisine);
   const photos = theirs.filter((r) => r.photoUri).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { goal, setGoal } = useStore();
+  const { mine: myLists } = useListSummaries();
+  const year = new Date().getFullYear();
+  const spotsThisYear = new Set(theirs.filter((r) => new Date(r.createdAt).getFullYear() === year).map((r) => r.restaurantId)).size;
+  const postedThisWeek = theirs.some((r) => Date.now() - new Date(r.createdAt).getTime() < 7 * 864e5);
+  const boardRank = useMemo(() => {
+    const people = isMe ? [userId, ...friendsOf(userId)] : [userId];
+    const rows = standings(ratings, people, 'month', new Date(), (id) => user(id).name);
+    const row = rows.find((r) => r.userId === userId);
+    return row && row.spots > 0 && isMe ? row.rank : undefined;
+  }, [ratings, userId, isMe, friendsOf, user]);
+  const streak = weekStreak(theirs.map((r) => r.createdAt));
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.xs, paddingBottom: space.xxxl }}>
-        {/* Header */}
+        {/* Header: handle on the left, actions on the right */}
         {isMe || !back ? (
-          <View style={{ paddingHorizontal: PAD, paddingTop: space.xs }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Wordmark size={WORDMARK} />
-              {isMe && (
-                <Tap onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={{ width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
-                  <Icon name="gear" size={24} strokeWidth={1.6} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, height: 52 }}>
+            <T numberOfLines={1} style={{ flex: 1, fontFamily: font.extrabold, fontSize: 24, letterSpacing: -0.5 }}>@{u.handle}</T>
+            {isMe && (
+              <>
+                <Tap onPress={() => router.push('/new-list')} accessibilityLabel="New list" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="plus" size={24} strokeWidth={1.7} />
                 </Tap>
-              )}
-            </View>
-            <PageTitle title={isMe ? 'Your profile' : first} style={{ marginTop: space.xs, marginBottom: space.lg }} />
+                <Tap onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={{ width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
+                  <Icon name="menu" size={24} strokeWidth={1.7} />
+                </Tap>
+              </>
+            )}
           </View>
         ) : (
           <BackBar />
         )}
 
-        {/* Identity */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: PAD, marginTop: space.sm }}>
-          <Avatar user={u} size={96} />
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
-              <T numberOfLines={2} style={{ flex: 1, fontFamily: font.extrabold, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 }}>{u.name}</T>
-              {isMe && (
-                <Tap onPress={() => router.push('/edit-profile')} accessibilityLabel="Edit profile" style={{ height: 36, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1.5, borderColor: color.maroon, justifyContent: 'center', marginTop: 2 }}>
-                  <T style={{ fontFamily: font.semibold, fontSize: 15, color: color.maroon }}>Edit</T>
-                </Tap>
-              )}
+        {/* Identity: photo, then stats beside it */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: PAD, marginTop: space.sm }}>
+          <Tap onPress={() => (isMe ? router.push('/rate') : undefined)} accessibilityLabel={isMe ? 'Your photo. Rate a spot' : u.name}>
+            <View style={{ width: 96, height: 96, borderRadius: 48, borderWidth: 2.5, borderColor: postedThisWeek ? color.maroon : color.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Avatar user={u} size={86} />
             </View>
-            <T numberOfLines={1} style={{ fontSize: 15, lineHeight: 21, color: color.inkSoft, marginTop: 2 }}>
-              @{u.handle}
-              {u.city ? ` · ${u.city}` : u.school ? ` · ${u.school}` : ''}
-            </T>
-            {u.bio ? <T style={{ fontSize: 16, lineHeight: 22, marginTop: 6 }}>{u.bio}</T> : null}
+            {isMe && (
+              <View style={{ position: 'absolute', right: 0, bottom: 2, width: 28, height: 28, borderRadius: 14, backgroundColor: color.maroon, borderWidth: 2.5, borderColor: color.paper, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="plus" size={14} color={color.white} strokeWidth={2.6} />
+              </View>
+            )}
+          </Tap>
+          <View style={{ flex: 1 }}>
+            <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 20, lineHeight: 25 }}>{u.name}</T>
+            <View style={{ flexDirection: 'row', marginTop: 8 }}>
+              {[
+                { n: canSee ? spots : '–', l: 'spots', go: () => canSee && setTab('ranked') },
+                { n: friendsOf(userId).length, l: 'friends', go: () => isMe && router.push('/search?tab=people') },
+                { n: canSee && boardRank ? `#${boardRank}` : '–', l: 'this month', go: () => isMe && router.push('/leaderboard') },
+              ].map((x) => (
+                <Tap key={x.l} onPress={x.go} accessibilityLabel={`${x.n} ${x.l}`} style={{ flex: 1 }}>
+                  <T style={{ fontFamily: font.bold, fontSize: 20, lineHeight: 25 }}>{x.n}</T>
+                  <T style={{ fontSize: 14, lineHeight: 18, color: color.inkSoft }}>{x.l}</T>
+                </Tap>
+              ))}
+            </View>
           </View>
+        </View>
+        <View style={{ paddingHorizontal: PAD, marginTop: space.md }}>
+          {u.bio ? <T style={{ fontSize: 16, lineHeight: 22 }}>{u.bio}</T> : null}
+          <T style={{ fontSize: 14, lineHeight: 20, color: color.inkSoft, marginTop: 2 }}>{[u.city ?? u.school, canSee && cuisines ? `${cuisines} ${cuisines === 1 ? 'cuisine' : 'cuisines'} tried` : null].filter(Boolean).join(' · ')}</T>
         </View>
 
         {/* Not friends: nothing else is shared */}
@@ -103,35 +132,82 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
                 <Button label="Decline" kind="secondary" onPress={() => declineRequest(userId)} />
               </View>
             )}
-            <T style={{ fontSize: 13, color: color.inkSoft }}>{friendsOf(userId).length} friends</T>
           </View>
         ) : (
           <>
-            {/* Stats */}
-            <View style={{ flexDirection: 'row', marginTop: space.xl, marginHorizontal: PAD }}>
-              {[
-                { n: spots, l: spots === 1 ? 'Spot' : 'Spots' },
-                { n: cuisines, l: cuisines === 1 ? 'Cuisine' : 'Cuisines' },
-                { n: reviews, l: reviews === 1 ? 'Review' : 'Reviews' },
-              ].map((s, i) => (
-                <View key={s.l} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: color.lineStrong }}>
-                  <T style={{ fontFamily: font.bold, fontSize: 26, lineHeight: 30 }}>{s.n}</T>
-                  <T style={{ fontSize: 16, lineHeight: 21 }}>{s.l}</T>
-                </View>
-              ))}
+            {/* Actions */}
+            <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: PAD, marginTop: space.md }}>
+              {isMe ? (
+                <>
+                  <SoftButton label="Edit profile" onPress={() => router.push('/edit-profile')} />
+                  <SoftButton label="Share profile" onPress={() => Share.share({ message: `Find me on Sufra: @${u.handle}` }).catch(() => {})} />
+                  <SoftButton icon="personPlus" label="Find friends" onPress={() => router.push('/search?tab=people')} />
+                </>
+              ) : (
+                <SoftButton label="Friends ✓ · Remove" onPress={() => removeFriend(userId)} />
+              )}
             </View>
+
+            {/* Highlights: your lists as circles */}
+            {isMe && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.lg }} contentContainerStyle={{ paddingHorizontal: PAD - 2, gap: 14 }}>
+                <Highlight label="New" onPress={() => router.push('/new-list')}>
+                  <Icon name="plus" size={26} strokeWidth={1.6} />
+                </Highlight>
+                {myLists.map((l) => (
+                  <Highlight key={l.id} label={l.name} onPress={() => router.push(`/list/${l.id}`)}>
+                    {l.placeIds[0] ? <PlaceThumb place={restaurant(l.placeIds[0])} size={64} rounded={32} /> : <Icon name={l.id === 'want' ? 'bookmark' : 'lists'} size={22} color={color.maroon} strokeWidth={1.7} />}
+                  </Highlight>
+                ))}
+              </ScrollView>
+            )}
+
+            {/* Streak + leaderboard */}
+            <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: PAD, marginTop: space.lg }}>
+              <Tile icon="trophy" label="Leaderboard" value={boardRank ? `#${boardRank} this month` : 'Rate to join'} onPress={() => router.push('/leaderboard')} />
+              <Tile icon="trend" label="Streak" value={`${streak} ${streak === 1 ? 'week' : 'weeks'}`} />
+            </View>
+
+            {/* Yearly goal */}
+            {isMe && (
+              <View style={{ marginHorizontal: PAD, marginTop: space.md, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: color.lineStrong }}>
+                {goal && goal.year === year ? (
+                  <>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                      <T style={{ flex: 1, fontFamily: font.bold, fontSize: 18 }}>Your {year} goal</T>
+                      <T style={{ fontFamily: font.mono, fontSize: 15 }}>{spotsThisYear}/{goal.target}</T>
+                    </View>
+                    <View style={{ height: 10, borderRadius: 5, backgroundColor: color.sunken, marginTop: 10, overflow: 'hidden' }}>
+                      <View style={{ width: `${Math.min(100, (spotsThisYear / goal.target) * 100)}%`, height: 10, borderRadius: 5, backgroundColor: color.mustard }} />
+                    </View>
+                    <T style={{ fontSize: 14, color: color.inkSoft, marginTop: 6 }}>{spotsThisYear >= goal.target ? 'Goal reached. Mabrook!' : `${goal.target - spotsThisYear} more ${goal.target - spotsThisYear === 1 ? 'spot' : 'spots'} to go.`}</T>
+                  </>
+                ) : (
+                  <>
+                    <T style={{ fontFamily: font.bold, fontSize: 18 }}>Set a {year} goal</T>
+                    <T style={{ fontSize: 15, lineHeight: 21, color: color.inkSoft, marginTop: 2 }}>You’ve tried {spotsThisYear} {spotsThisYear === 1 ? 'spot' : 'spots'} this year. How many are you aiming for?</T>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                      {[20, 50, 100].map((n) => (
+                        <Tap key={n} onPress={() => setGoal(n)} accessibilityLabel={`Set goal to ${n} spots`} style={{ height: 40, minWidth: 64, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: color.lineStrong, alignItems: 'center', justifyContent: 'center' }}>
+                          <T style={{ fontFamily: font.semibold, fontSize: 16 }}>{n}</T>
+                        </Tap>
+                      ))}
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
 
             {isMe && <PendingReviews style={{ marginHorizontal: PAD, marginTop: space.xl }} />}
             {isMe && <RecapEntry style={{ marginHorizontal: PAD, marginTop: space.xl }} />}
-            {!isMe && <Button label="Friends · Remove" kind="secondary" onPress={() => removeFriend(userId)} style={{ marginHorizontal: PAD, marginTop: space.lg }} />}
 
             {/* Tabs */}
             <View style={{ flexDirection: 'row', marginHorizontal: PAD, marginTop: space.lg, borderBottomWidth: 1, borderBottomColor: color.lineStrong }}>
-              {([['ranked', 'Ranked spots'], ['reviews', 'Reviews'], ['photos', 'Photos']] as const).map(([k, label]) => {
+              {([['photos', 'Photos', 'grid'], ['ranked', 'Ranked spots', 'list'], ['reviews', 'Reviews', 'comment']] as const).map(([k, label, icon]) => {
                 const on = tab === k;
                 return (
                   <Tap key={k} onPress={() => setTab(k)} accessibilityLabel={`${label}${on ? ', selected' : ''}`} style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: on ? color.maroon : 'transparent', marginBottom: -1 }}>
-                    <T style={{ fontFamily: on ? font.semibold : font.body, fontSize: 17, color: on ? color.maroon : color.ink }}>{label}</T>
+                    <Icon name={icon} size={23} color={on ? color.maroon : color.inkSoft} strokeWidth={1.7} />
                   </Tap>
                 );
               })}
@@ -295,4 +371,47 @@ function PhotoViewer({ rating, onClose }: { rating: Rating | null; onClose: () =
 
 function Empty({ text }: { text: string }): ReactNode {
   return <T style={{ fontSize: 15, lineHeight: 21, color: color.inkSoft, paddingVertical: space.xl }}>{text}</T>;
+}
+
+/** Consecutive weeks (ending this week or last) with at least one review. */
+function weekStreak(dates: string[]) {
+  const wk = (d: Date) => Math.floor((d.getTime() - new Date(2024, 0, 1).getTime()) / (7 * 864e5));
+  const weeks = new Set(dates.map((d) => wk(new Date(d))));
+  let w = wk(new Date());
+  if (!weeks.has(w)) w -= 1;
+  let n = 0;
+  while (weeks.has(w)) {
+    n += 1;
+    w -= 1;
+  }
+  return n;
+}
+
+function SoftButton({ label, onPress, icon }: { label: string; onPress: () => void; icon?: IconName }) {
+  return (
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ flex: icon ? 0 : 1, width: icon ? 44 : undefined, height: 40, borderRadius: 10, backgroundColor: color.sunken, alignItems: 'center', justifyContent: 'center' }}>
+      {icon ? <Icon name={icon} size={19} strokeWidth={1.8} /> : <T style={{ fontFamily: font.semibold, fontSize: 15 }}>{label}</T>}
+    </Tap>
+  );
+}
+
+function Highlight({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+  return (
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ width: 74, alignItems: 'center' }}>
+      <View style={{ width: 70, height: 70, borderRadius: 35, borderWidth: 1.5, borderColor: color.lineStrong, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{children}</View>
+      <T numberOfLines={1} style={{ fontSize: 13, marginTop: 5 }}>{label}</T>
+    </Tap>
+  );
+}
+
+function Tile({ icon, label, value, onPress }: { icon: IconName; label: string; value: string; onPress?: () => void }) {
+  return (
+    <Tap onPress={onPress ?? (() => {})} accessibilityLabel={`${label}: ${value}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: color.lineStrong }}>
+      <Icon name={icon} size={26} color={color.maroon} strokeWidth={1.7} />
+      <View style={{ flex: 1 }}>
+        <T style={{ fontSize: 13, color: color.inkSoft }}>{label}</T>
+        <T numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 16 }}>{value}</T>
+      </View>
+    </Tap>
+  );
 }
