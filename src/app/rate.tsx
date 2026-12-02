@@ -9,12 +9,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HalalTags } from '../components/Halal';
 import { Icon } from '../components/Icon';
 import { PlaceRow } from '../components/PlaceRow';
+import { StarRating } from '../components/StarRating';
 import { Button, Divider, Score, T, Tap } from '../components/ui';
 import { photoSource } from '../data/ownPhotos';
 import { matchesQuery, useStore } from '../data/store';
 import { color, font, radius, space } from '../theme';
 
-const STEPS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
 function verdict(s: number) {
   if (s >= 5) return 'Go now. Bring people.';
@@ -113,33 +113,9 @@ export default function Rate() {
             </T>
           </View>
 
-          <View style={{ flexDirection: 'row', marginTop: space.lg, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: color.lineStrong }}>
-            {STEPS.map((s, i) => {
-              const on = score != null && s <= score;
-              const whole = Number.isInteger(s);
-              return (
-                <Tap
-                  key={s}
-                  haptic
-                  onPress={() => setScore(s)}
-                  accessibilityLabel={`${s} out of 5`}
-                  hitSlop={0}
-                  style={{
-                    flex: 1,
-                    height: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: on ? color.maroon : color.card,
-                    borderLeftWidth: i ? 1 : 0,
-                    borderLeftColor: on ? color.maroonDeep : color.line,
-                  }}
-                >
-                  <T style={{ fontFamily: whole ? font.semibold : font.body, fontSize: whole ? 14 : 11, color: on ? color.white : whole ? color.ink : color.muted }}>
-                    {whole ? s : '½'}
-                  </T>
-                </Tap>
-              );
-            })}
+          <View style={{ alignItems: 'center', marginTop: space.lg }}>
+            <StarRating value={score} onChange={setScore} />
+            <T v="small" style={{ marginTop: space.sm, color: color.muted }}>Tap the left side of a star for a half.</T>
           </View>
 
           {/* details */}
