@@ -28,7 +28,7 @@ const ringTone = { great: 'border-great bg-white text-great-ink', fine: 'border-
 // Solid fills. White text on the amber fill would be 2.6:1, so the fine tier uses dark text.
 const solidTone = { great: 'border-great bg-great text-white', fine: 'border-fine bg-fine text-ink', low: 'border-low bg-low text-white' } as const;
 
-const sizes = { sm: 'size-8 text-[13px]', md: 'size-11 text-[15px]', lg: 'size-16 text-title' } as const;
+const sizes = { sm: 'size-8 text-caption', md: 'size-11 text-small', lg: 'size-16 text-title' } as const;
 
 /** White circle with a coloured ring (default), or a solid circle filled by tier. */
 export function Score({ value, size = 'md', solid, className }: { value: number; size?: keyof typeof sizes; solid?: boolean; className?: string }) {
@@ -104,7 +104,7 @@ const tagTones = {
 } as const;
 
 export function Tag({ children, tone: t = 'neutral' }: { children: ReactNode; tone?: keyof typeof tagTones }) {
-  return <span className={cx('inline-flex h-7 items-center rounded-full px-3 text-[13px] font-medium', tagTones[t])}>{children}</span>;
+  return <span className={cx('inline-flex h-7 items-center rounded-full px-3 text-small font-medium', tagTones[t])}>{children}</span>;
 }
 
 export function Chip({ label, active, onClick }: { label: string; active?: boolean; onClick: () => void }) {
@@ -113,8 +113,10 @@ export function Chip({ label, active, onClick }: { label: string; active?: boole
       type="button"
       onClick={onClick}
       aria-pressed={active}
+      data-hit="44"
       className={cx(
-        'press h-9 shrink-0 rounded-full border px-3 text-small font-medium',
+        // 36 visual, 44 hit area (DESIGN.md section 1): the ::after reaches 4px above and below.
+        'press relative h-9 shrink-0 rounded-full border px-3 text-small font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:content-[\'\']',
         active ? 'border-ink bg-ink text-white' : 'border-transparent bg-sunken text-ink hover:border-line',
       )}
     >
@@ -135,7 +137,7 @@ export function Tabs<K extends string>({ options, value, onChange }: { options: 
             role="tab"
             aria-selected={on}
             onClick={() => onChange(o.key)}
-            className={cx('-mb-px min-h-11 border-b-2 text-[15px] transition-colors duration-150 ease-out', on ? 'border-ink font-bold text-ink' : 'border-transparent font-medium text-ink-soft hover:text-ink')}
+            className={cx('-mb-px min-h-11 border-b-2 text-body transition-colors duration-150 ease-out', on ? 'border-ink font-bold text-ink' : 'border-transparent font-medium text-ink-soft hover:text-ink')}
           >
             {o.label}
           </button>

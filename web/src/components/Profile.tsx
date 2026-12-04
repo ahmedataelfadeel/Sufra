@@ -11,9 +11,11 @@ import { Icon } from './Icon';
 import { PlaceRow } from './PlaceRow';
 import { RecapBanner } from './RecapBanner';
 import { Avatar, Button, Divider } from './ui';
+import { useBack } from '@/lib/back';
 
 export function Profile({ userId, back }: { userId: string; back?: boolean }) {
   const router = useRouter();
+  const goBack = useBack();
   const { user, ratings, follows, me, toggleFollow, restaurant, reset } = useStore();
   const u = user(userId);
   const isMe = userId === me.id;
@@ -38,7 +40,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
   return (
     <div className="pb-8">
       {back && (
-        <button type="button" onClick={() => router.back()} aria-label="Back" className="press ml-3 mt-3 flex size-11 items-center justify-center rounded-full hover:bg-sunken">
+        <button type="button" onClick={() => goBack()} aria-label="Back" className="press ml-3 mt-3 flex size-11 items-center justify-center rounded-full hover:bg-sunken">
           <Icon name="chevronLeft" size={26} />
         </button>
       )}
@@ -111,7 +113,7 @@ export function Profile({ userId, back }: { userId: string; back?: boolean }) {
       {isMe && (
         <div className="mx-5 mt-8 flex flex-col gap-2 border-t border-line pt-4 lg:mx-6">
           <p className="text-caption text-muted">Restaurants are real, with sourced halal info. People, ratings and reviews are demo content.</p>
-          <button type="button" onClick={reset} className="w-fit text-caption font-semibold text-maroon hover:underline">
+          <button type="button" onClick={reset} className="-my-3 flex min-h-11 w-fit items-center text-caption font-semibold text-maroon hover:underline">
             Reset demo data
           </button>
         </div>
@@ -127,7 +129,7 @@ function StandardCard() {
       <div className="flex items-center gap-2">
         <Icon name="shield" size={18} className="text-maroon" />
         <h2 className="flex-1 text-body font-semibold">Your halal standard</h2>
-        <Link href="/welcome/?edit=1" className="press rounded-md px-2 py-1 text-small font-semibold text-maroon hover:bg-maroon-tint">
+        <Link href="/welcome/?edit=1" className="press -my-2 -mr-3 flex min-h-11 items-center rounded-md px-3 text-small font-semibold text-maroon hover:bg-maroon-tint">
           Edit
         </Link>
       </div>

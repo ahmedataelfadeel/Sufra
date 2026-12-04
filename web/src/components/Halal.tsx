@@ -79,7 +79,7 @@ export function HalalPanel({ halal }: { halal: HalalInfo }) {
         {halal.note ? <p className="text-small text-ink-soft">{halal.note}</p> : null}
         <p className="text-caption text-muted">
           Source:{' '}
-          <a href={halal.source.url} target="_blank" rel="noreferrer" className="font-semibold text-maroon underline-offset-2 hover:underline">
+          <a href={halal.source.url} target="_blank" rel="noreferrer" className="-my-3 inline-flex min-h-11 items-center font-semibold text-maroon underline-offset-2 hover:underline">
             {halal.source.label}
           </a>
         </p>
@@ -97,7 +97,7 @@ export function StandardBanner({ check }: { check: import('@data/queries').PrefC
   }[check.status];
   return (
     <div className={cx('flex gap-3 rounded-md p-3', look.bg)}>
-      <Icon name={look.icon} size={20} className={cx('mt-0.5 shrink-0', look.fg)} strokeWidth={2} />
+      <Icon name={look.icon} size={20} className={cx('shrink-0', look.fg)} strokeWidth={2} />
       <div className="text-small">
         <p className={cx('font-semibold', look.fg)}>{look.title}</p>
         {check.fails.length > 0 && <p className="text-ink">{check.fails.join(' · ')}</p>}

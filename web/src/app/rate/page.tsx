@@ -2,12 +2,13 @@
 
 import { matchesQuery } from '@data/queries';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 
 import { HalalTags } from '@/components/Halal';
 import { Icon } from '@/components/Icon';
 import { Button, Divider, Score, cx } from '@/components/ui';
 import { useStore } from '@/lib/store';
+import { useBack } from '@/lib/back';
 
 const STEPS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
@@ -25,6 +26,7 @@ const field = 'w-full rounded-md border border-line-strong bg-card px-3 text-bod
 function RatePage() {
   const params = useSearchParams();
   const router = useRouter();
+  const goBack = useBack();
   const { restaurants, restaurant, rate, ratings, me } = useStore();
   const [placeId, setPlaceId] = useState<string | undefined>(params.get('id') ?? undefined);
   const existing = placeId ? ratings.find((r) => r.userId === me.id && r.restaurantId === placeId) : undefined;
@@ -62,16 +64,26 @@ function RatePage() {
     img.src = URL.createObjectURL(file);
   };
 
+  // A sheet: Escape closes it like the Close button, but never throws away an unsaved change.
+  const dirty = score !== existing?.score || dish !== (existing?.dish ?? '') || review !== (existing?.review ?? '') || photo !== existing?.photoUri;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !dirty) goBack();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goBack, dirty]);
+
   const submit = () => {
     if (!placeId || score == null) return;
     rate({ restaurantId: placeId, score, dish: dish.trim() || undefined, review: review.trim() || undefined, photoUri: photo });
-    router.back();
+    goBack();
   };
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center border-b border-line px-3 py-2">
-        <button type="button" onClick={() => router.back()} aria-label="Close" className="press flex size-11 items-center justify-center rounded-full hover:bg-sunken">
+        <button type="button" onClick={() => goBack()} aria-label="Close" className="press flex size-11 items-center justify-center rounded-full hover:bg-sunken">
           <Icon name="close" size={22} />
         </button>
         <h1 className="flex-1 text-center text-heading font-semibold">{place ? (existing ? 'Update rating' : 'Rate') : 'Where did you eat?'}</h1>
@@ -85,6 +97,11 @@ function RatePage() {
             <span className="sr-only">Search restaurants</span>
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Restaurant, cuisine or dish" className="h-11 min-w-0 flex-1 bg-transparent text-body placeholder:text-muted focus:outline-none" />
           </label>
+          {matches.length === 0 && (
+            <p className="px-5 py-8 text-center text-small text-muted lg:px-6" role="status">
+              No places match “{q.trim()}”. Try a cuisine or a dish.
+            </p>
+          )}
           <ul className="mt-2">
             {matches.map((r, i) => (
               <li key={r.id}>
@@ -145,14 +162,14 @@ function RatePage() {
 
             <label className="mt-8 block">
               <span className="eyebrow mb-2 block text-muted">What did you get?</span>
-              <input value={dish} onChange={(e) => setDish(e.target.value)} placeholder={place.dishes[0]} className={cx(field, 'h-11')} />
+              <input value={dish} onChange={(e) => setDish(e.target.value)} maxLength={80} placeholder={place.dishes[0]} className={cx(field, 'h-11')} />
             </label>
             <label className="mt-4 block">
               <span className="eyebrow mb-2 block text-muted">Notes for your friends</span>
-              <textarea value={review} onChange={(e) => setReview(e.target.value)} rows={4} placeholder="What should they order? Anything to know before going?" className={cx(field, 'resize-none py-3')} />
+              <textarea value={review} onChange={(e) => setReview(e.target.value)} maxLength={500} rows={4} placeholder="What should they order? Anything to know before going?" className={cx(field, 'resize-none py-3')} />
             </label>
 
-            <label className="press mt-4 block cursor-pointer">
+            <label className="press mt-4 block cursor-pointer rounded-md focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-maroon">
               <span className="sr-only">Add a photo</span>
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => onPhoto(e.target.files?.[0])} />
               {photo ? (

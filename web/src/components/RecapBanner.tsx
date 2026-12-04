@@ -25,7 +25,7 @@ export function RecapBanner({ className }: { className?: string }) {
         ))}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] leading-5 font-bold">Your {recap.monthName}</span>
+        <span className="block text-body font-bold">Your {recap.monthName}</span>
         <span className="block truncate text-small text-ink-soft">
           {recap.places} spots · {n} {n === 1 ? 'cuisine' : 'cuisines'} · top pick {recap.top.place.name}
         </span>

@@ -76,14 +76,16 @@ export default function Explore() {
           />
         </label>
         {!q && (
-          <p className="mt-2 text-small text-muted">
-            Everything here is halal, so skip the word.{' '}
-            {SUGGESTIONS.map((s) => (
-              <button key={s} type="button" onClick={() => setQ(s)} className="mr-2 font-semibold text-maroon hover:underline">
-                {s}
-              </button>
-            ))}
-          </p>
+          <>
+            <p className="mt-2 text-small text-muted">Everything here is halal, so skip the word. Try:</p>
+            <div className="no-scrollbar -mx-5 flex overflow-x-auto px-5 lg:-mx-6 lg:px-6">
+              {SUGGESTIONS.map((s) => (
+                <button key={s} type="button" onClick={() => setQ(s)} className="flex min-h-11 shrink-0 items-center pr-4 text-small font-semibold text-maroon hover:underline">
+                  {s}
+                </button>
+              ))}
+            </div>
+          </>
         )}
       </div>
 
@@ -91,7 +93,7 @@ export default function Explore() {
         <p className="mt-3 flex flex-wrap items-center gap-x-2 px-5 text-small text-ink-soft lg:px-6">
           <Icon name="shield" size={16} className="text-maroon" />
           {tailored ? 'Showing places that fit your halal standard.' : 'Showing every place, including ones outside your standard.'}
-          <button type="button" onClick={() => setMineOnly((v) => !v)} className="font-semibold text-maroon hover:underline">
+          <button type="button" onClick={() => setMineOnly((v) => !v)} className="-my-3 inline-flex min-h-11 items-center font-semibold text-maroon hover:underline">
             {tailored ? 'Show all' : 'Only mine'}
           </button>
         </p>

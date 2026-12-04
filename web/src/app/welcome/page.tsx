@@ -8,6 +8,7 @@ import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { Button, cx } from '@/components/ui';
 import { useStore } from '@/lib/store';
+import { useBack } from '@/lib/back';
 
 /**
  * The halal-standard questionnaire. One question a screen, answers you can change later from
@@ -15,6 +16,7 @@ import { useStore } from '@/lib/store';
  */
 function Welcome() {
   const router = useRouter();
+  const goBack = useBack();
   const editing = useSearchParams().get('edit') === '1';
   const { prefs, setPrefs, restaurants } = useStore();
   const [p, setP] = useState<HalalPrefs>(prefs ?? OPEN_PREFS);
@@ -24,7 +26,7 @@ function Welcome() {
 
   const finish = () => {
     setPrefs(p);
-    if (editing) router.back();
+    if (editing) goBack();
     else router.replace('/');
   };
 
@@ -127,7 +129,7 @@ function Welcome() {
           ))}
         </div>
         {editing && (
-          <button type="button" onClick={() => router.back()} aria-label="Close" className="press -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-sunken">
+          <button type="button" onClick={() => goBack()} aria-label="Close" className="press -mr-2 flex size-11 items-center justify-center rounded-full hover:bg-sunken">
             <Icon name="close" size={22} />
           </button>
         )}

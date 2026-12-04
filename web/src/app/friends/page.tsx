@@ -6,18 +6,20 @@ import { Icon } from '@/components/Icon';
 import { PlaceRow } from '@/components/PlaceRow';
 import { Divider } from '@/components/ui';
 import { useBuzzing } from '@/lib/feed';
+import { useBack } from '@/lib/back';
 
 /** "See all" from the feed: every place your friends rated this week. */
 export default function FriendsThisWeek() {
   const router = useRouter();
+  const goBack = useBack();
   const places = useBuzzing(100);
   return (
     <div>
       <header className="flex items-center gap-1 px-3 pt-2 lg:px-4 lg:pt-6">
-        <button type="button" onClick={() => router.back()} aria-label="Back" className="press flex size-11 items-center justify-center rounded-full hover:bg-sunken">
+        <button type="button" onClick={() => goBack()} aria-label="Back" className="press flex size-11 items-center justify-center rounded-full hover:bg-sunken">
           <Icon name="chevronLeft" size={24} />
         </button>
-        <h1 className="text-[22px] leading-7 font-extrabold tracking-[-0.4px]">Where friends ate this week</h1>
+        <h1 className="text-title font-extrabold tracking-[-0.3px]">Where friends ate this week</h1>
       </header>
       <ul className="mt-2">
         {places.map(({ place, friends }, i) => (

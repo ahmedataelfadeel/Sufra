@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
+import { noteNavigation } from '@/lib/back';
 import { useStore } from '@/lib/store';
 
 import { Icon, type IconName } from './Icon';
@@ -34,16 +35,38 @@ export function Shell({ children }: { children: ReactNode }) {
   const { prefs } = useStore();
   const onboarding = norm.startsWith('/welcome/');
 
+  // Count in-app moves so Back on a page opened from a link knows there's nowhere to go back to.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) first.current = false;
+    else noteNavigation();
+  }, [path]);
+
   // First open: ask for the halal standard before anything else.
   useEffect(() => {
     if (prefs === null && !onboarding) router.replace('/welcome/');
   }, [prefs, onboarding, router]);
 
-  if (onboarding) return <main className="mx-auto min-h-dvh w-full max-w-[560px]">{children}</main>;
+  const skip = (
+    <a href="#content" className="fixed top-4 left-4 z-[1200] -translate-y-24 rounded-md bg-maroon px-4 py-3 text-body font-semibold text-white focus:translate-y-0">
+      Skip to content
+    </a>
+  );
+
+  if (onboarding)
+    return (
+      <>
+        {skip}
+        <main id="content" tabIndex={-1} className="mx-auto min-h-dvh outline-none w-full max-w-[560px]">
+          {children}
+        </main>
+      </>
+    );
   if (prefs === null) return <div className="min-h-dvh bg-paper" />;
 
   return (
     <div className="min-h-dvh lg:flex lg:justify-center">
+      {skip}
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-4 py-6 lg:flex">
         <Link href="/" className="px-3" aria-label="Sufra home">
           <Wordmark />
@@ -67,14 +90,14 @@ export function Shell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <Link href={href.rate()} className="press mt-6 flex h-12 items-center justify-center gap-2 rounded-[12px] bg-maroon text-body font-semibold text-white hover:bg-maroon-deep">
+        <Link href={href.rate()} className="press mt-6 flex h-12 items-center justify-center gap-2 rounded-md bg-maroon text-body font-semibold text-white hover:bg-maroon-deep">
           <Icon name="plus" size={20} strokeWidth={2.2} />
           Rate a place
         </Link>
         <p className="mt-auto px-3 text-caption text-muted">Restaurants are real. People and reviews are demo content.</p>
       </aside>
 
-      <main className={cx('mx-auto min-h-dvh w-full max-w-[560px] lg:mx-0 lg:w-[640px] lg:max-w-none lg:border-r lg:border-line', !full && 'pb-24 lg:pb-12')}>{children}</main>
+      <main id="content" tabIndex={-1} className={cx('mx-auto outline-none min-h-dvh w-full max-w-[560px] lg:mx-0 lg:w-[640px] lg:max-w-none lg:border-r lg:border-line', !full && 'pb-24 lg:pb-12')}>{children}</main>
 
       <aside className="sticky top-0 hidden h-dvh w-80 shrink-0 overflow-y-auto px-6 py-8 xl:block">
         <Rail />
@@ -87,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <TabLink key={n.path} {...n} on={isOn(n.path)} />
             ))}
             <div className="flex flex-1 justify-center pt-2">
-              <Link href={href.rate()} aria-label="Rate a place" className="press flex size-11 items-center justify-center rounded-[12px] bg-maroon text-white">
+              <Link href={href.rate()} aria-label="Rate a place" className="press flex size-11 items-center justify-center rounded-md bg-maroon text-white">
                 <Icon name="plus" size={22} strokeWidth={2.2} />
               </Link>
             </div>
@@ -105,7 +128,7 @@ function TabLink({ path, label, icon, on }: { path: string; label: string; icon:
   return (
     <Link href={path} aria-current={on ? 'page' : undefined} className={cx('flex min-h-14 flex-1 flex-col items-center pt-3 pb-2', on ? 'text-ink' : 'text-ink-soft')}>
       <Icon name={icon} size={24} strokeWidth={on ? 2.1 : 1.75} />
-      <span className={cx('mt-1 text-[11px] leading-[14px]', on ? 'font-bold' : 'font-medium')}>{label}</span>
+      <span className={cx('mt-1 text-caption', on ? 'font-bold' : 'font-medium')}>{label}</span>
     </Link>
   );
 }

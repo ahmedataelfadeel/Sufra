@@ -31,6 +31,7 @@ Import the GitHub repo into Vercel and set the root directory to `web`. Or run
 npm run build && npx serve out -l 4300     # in one terminal
 node qa/shots.mjs r1                       # screenshots at 375 and 1440 + overflow/error log
 node qa/flows.mjs                          # search, map, like, rate, recap
+node qa/stage4.mjs <round>                 # DESIGN.md rules, every link, tab bar, forms, tab order
 ```
 
 ## Notes
